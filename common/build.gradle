@@ -13,4 +13,9 @@ dependencies {
 
 test {
     useJUnitPlatform()
+    // ./gradlew :common:test -PliveAnki also runs the read-only checks against a running Anki.
+    if (project.hasProperty('liveAnki')) {
+        systemProperty 'ankicraft.liveAnki', 'true'
+        outputs.upToDateWhen { false }
+    }
 }
