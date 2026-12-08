@@ -3,8 +3,8 @@
 Review your [Anki](https://apps.ankiweb.net/) cards inside Minecraft. The mod talks to Anki on
 your own computer through the [AnkiConnect](https://ankiweb.net/shared/info/2055492159) add-on.
 
-**Status: early development (M1).** It can talk to AnkiConnect (`/ankicraft ping`), but there's
-no review screen yet. See [PLAN.md](PLAN.md) for the roadmap.
+**Status: early development (M2).** You can pick a deck and review its cards in game. Images,
+audio and a config screen come later. See [PLAN.md](PLAN.md) for the roadmap.
 
 ## Status
 
@@ -25,7 +25,19 @@ The mod is client-only: servers don't need it, and you can join servers that don
 
 1. Install the [AnkiConnect](https://ankiweb.net/shared/info/2055492159) add-on in Anki
    (Tools → Add-ons → Get Add-ons, code `2055492159`) and keep Anki open.
-2. In Minecraft, run `/ankicraft ping` to check the connection.
+2. In Minecraft, press **K** (change it under Controls → AnkiCraft) to open the review screen,
+   pick a deck, and review:
+
+   | Key | Does |
+   |---|---|
+   | Space / Enter | Show the answer, then answer **Good** |
+   | 1 2 3 4 | Again, Hard, Good, Easy |
+   | ↑ ↓ / mouse wheel | Scroll a long card, or move through the deck list |
+   | Esc | Close |
+
+   Answers go straight to Anki's own reviewer, so Anki's scheduler and review log stay in charge.
+   The game pauses in singleplayer; on servers it keeps running.
+3. `/ankicraft ping` checks the connection if something isn't working.
 
 ## Configuration
 
@@ -37,6 +49,7 @@ The mod is client-only: servers don't need it, and you can join servers that don
 | `port` | `8765` | AnkiConnect's port |
 | `apiKey` | empty | AnkiConnect's API key, if you set one in its config |
 | `timeoutMs` | `5000` | How long to wait for Anki, in milliseconds |
+| `lastDeck` | empty | The deck you opened last; the picker highlights it |
 
 ## Building
 

@@ -137,6 +137,11 @@ public final class AnkiConnectClient implements AnkiClient {
     }
 
     @Override
+    public CompletableFuture<Boolean> guiStartCardTimer() {
+        return call("guiStartCardTimer", null, AnkiConnectClient::asBoolean);
+    }
+
+    @Override
     public CompletableFuture<Boolean> guiShowAnswer() {
         return call("guiShowAnswer", null, AnkiConnectClient::asBoolean);
     }

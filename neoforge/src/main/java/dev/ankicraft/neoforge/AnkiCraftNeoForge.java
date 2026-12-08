@@ -2,13 +2,17 @@ package dev.ankicraft.neoforge;
 
 import dev.ankicraft.AnkiCraft;
 import dev.ankicraft.command.AnkiCraftCommands;
+import dev.ankicraft.screen.AnkiCraftKeys;
+import net.minecraft.client.Minecraft;
 import net.minecraft.commands.CommandSourceStack;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.loading.FMLPaths;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterClientCommandsEvent;
+import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.common.NeoForge;
 
 /**
@@ -22,5 +26,8 @@ public final class AnkiCraftNeoForge {
 
         NeoForge.EVENT_BUS.addListener((RegisterClientCommandsEvent event) ->
                 event.getDispatcher().register(AnkiCraftCommands.<CommandSourceStack>tree()));
+
+        modBus.addListener((RegisterKeyMappingsEvent event) -> event.register(AnkiCraftKeys.REVIEW));
+        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> AnkiCraftKeys.tick(Minecraft.getInstance()));
     }
 }
