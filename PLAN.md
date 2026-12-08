@@ -220,13 +220,13 @@ minutes in the background, toggleable.
 - **Done when** `./gradlew :fabric:runClient` and the Forge/NeoForge `runClient` launch with
   the mod listed, on all three branches.
 - **Status: done (2026-12-08).** All six dev clients reach the title screen with AnkiCraft
-  loaded. One change from mc-multi-lang's build files: the Forge/NeoForge modules don't add
-  common to `developmentForge`/`developmentNeoForge`. The `loom.mods` block already puts
-  common in the dev client, and a second copy made Forge/NeoForge refuse to start (two modules
-  with package `dev.ankicraft`). Keep that when copying build files between branches.
-  Caveat from testing mc-multi-lang: on 1.21.1 NeoForge, a mixin config in `common` can't be
-  found once that line is gone, so if AnkiCraft ever adds common mixins, put the line back on
-  1.21.1. That branch then starts fine, only with common listed as a separate `generated_…` mod.
+  loaded. One change from mc-multi-lang's build files: the Forge/NeoForge modules have no
+  `loom.mods` block grouping common into the mod. With both that block and
+  `developmentForge`/`developmentNeoForge`, Forge/NeoForge refused to start (two modules with
+  package `dev.ankicraft`). Dropping the `development…` line instead (the first attempt) made
+  the dev client load common from the plain classpath, where `Minecraft.getInstance()` is null;
+  `/ankicraft ping` caught that on 26.3 NeoForge. So keep the `development…` line and no
+  grouping; common then shows up as a separate "Generated Mod" in the dev client only.
 
 ### M1 – AnkiConnect client (no UI)
 - `AnkiConnectClient` with `version`, `deckNamesAndIds`, `getDeckStats`, `guiDeckReview`,
@@ -237,6 +237,11 @@ minutes in the background, toggleable.
 - Debug command `/ankicraft ping` (client command) that prints the AnkiConnect version in chat.
 - **Done when** tests pass and `/ankicraft ping` works with Anki open and gives a clear
   message with Anki closed.
+- **Status (2026-12-08):** client, config and command written; 24 tests pass against a fake
+  AnkiConnect, and `-PliveAnki` passes against a real Anki (read-only calls only). The in-game
+  `/ankicraft ping` check is done by hand on each version. Found while testing: AnkiConnect's
+  `getDeckStats` leaves out an empty "Default" deck, so M2's deck picker should only list
+  decks that come back with stats.
 
 ### M2 – Playable review loop (MVP)
 - Keybind → connection check → `DeckSelectScreen` → `ReviewScreen`.

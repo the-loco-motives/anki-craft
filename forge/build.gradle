@@ -7,18 +7,6 @@ architectury {
     forge()
 }
 
-// The dev client loads common's files as a second, unnamed mod unless they're grouped with this
-// module's, and then anything looked up in the mod's own files (like its icon) isn't found.
-evaluationDependsOn(':common')
-loom {
-    mods {
-        ankicraft {
-            sourceSet sourceSets.main
-            sourceSet project(':common').sourceSets.main
-        }
-    }
-}
-
 configurations {
     common {
         canBeResolved = true
@@ -26,8 +14,11 @@ configurations {
     }
     compileClasspath.extendsFrom common
     runtimeClasspath.extendsFrom common
-    // No developmentForge here: the loom.mods block above already puts common in the dev client,
-    // and a second copy makes Forge refuse to start (two modules with package dev.ankicraft).
+    // common runs in the dev client as its own (generated) mod. Don't also group common's
+    // source set into this mod with loom.mods: two copies make Forge refuse to start, and
+    // dropping this line instead loads common outside the game, where Minecraft.getInstance()
+    // is null.
+    developmentForge.extendsFrom common
 
     // Files in this configuration are bundled into the final mod jar.
     shadowBundle {
