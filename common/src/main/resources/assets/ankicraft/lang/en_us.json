@@ -1,0 +1,10 @@
+{
+  "ankicraft.ping.checking": "Checking AnkiConnect at %s…",
+  "ankicraft.ping.ok": "AnkiConnect is running (API version %s).",
+  "ankicraft.error.not_running": "Can't reach Anki at %s. Is Anki open, with the AnkiConnect add-on (code 2055492159) installed?",
+  "ankicraft.error.timeout": "Anki didn't answer within %s seconds. Check for an open dialog in Anki.",
+  "ankicraft.error.api_key": "AnkiConnect needs an API key. Set apiKey in config/ankicraft.json to the key from AnkiConnect's config.",
+  "ankicraft.error.bad_version": "AnkiConnect is too old (API version %s, AnkiCraft needs %s or newer). Update the add-on in Anki.",
+  "ankicraft.error.api_error": "AnkiConnect returned an error: %s",
+  "ankicraft.error.bad_response": "Something answered at %s, but it isn't AnkiConnect. Check host and port in config/ankicraft.json."
+}
