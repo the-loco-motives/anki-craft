@@ -34,10 +34,20 @@ public final class CardHtml {
 
     public record Run(String text, RunStyle style) {}
 
-    /** One line of text, or a horizontal rule when {@code separator} is set. */
-    public record Line(List<Run> runs, boolean separator) {
+    /**
+     * A picture from Anki's media folder. {@code width} and {@code height} are what the HTML asked
+     * for, in CSS pixels, or -1 when it didn't say.
+     */
+    public record Image(String file, int width, int height) {}
+
+    /** One line of text, a horizontal rule when {@code separator} is set, or an image when {@code image} is. */
+    public record Line(List<Run> runs, boolean separator, Image image) {
         public Line {
             runs = List.copyOf(runs);
+        }
+
+        public Line(List<Run> runs, boolean separator) {
+            this(runs, separator, null);
         }
 
         public String plainText() {
@@ -47,7 +57,7 @@ public final class CardHtml {
         }
 
         public boolean isBlank() {
-            return !separator && plainText().isBlank();
+            return !separator && image == null && plainText().isBlank();
         }
     }
 
@@ -68,6 +78,8 @@ public final class CardHtml {
             "form", "fieldset", "address");
     /** {@code [sound:file.mp3]} in fields, and {@code [anki:play:a:0]}, which Anki renders it as. */
     private static final Pattern SOUND = Pattern.compile("\\[(?:sound|anki:play):[^\\]]*\\]");
+    /** Invisible direction marks; Anki wraps interval labels in them, and Minecraft's font draws them as boxes. */
+    private static final Pattern DIRECTION_MARKS = Pattern.compile("[\u200E\u200F\u202A-\u202E\u2066-\u2069]");
     private static final Pattern ENTITY = Pattern.compile("&(#[0-9]+|#[xX][0-9a-fA-F]+|[a-zA-Z][a-zA-Z0-9]*);");
     private static final Map<String, String> NAMED_ENTITIES = Map.ofEntries(
             Map.entry("nbsp", " "), Map.entry("amp", "&"), Map.entry("lt", "<"), Map.entry("gt", ">"),
@@ -228,7 +240,7 @@ public final class CardHtml {
                         endLine(false);
                         lines.add(new Line(List.of(), true));
                     }
-                    case "img" -> append(IMAGE_PLACEHOLDER, style().withDim());
+                    case "img" -> image(attrs);
                     case "td", "th" -> append(" ", style());
                     default -> {
                     }
@@ -292,7 +304,7 @@ public final class CardHtml {
             if (skipping() || raw.isEmpty()) {
                 return;
             }
-            String text = SOUND.matcher(decodeEntities(raw)).replaceAll(SOUND_PLACEHOLDER);
+            String text = SOUND.matcher(stripDirectionMarks(decodeEntities(raw))).replaceAll(SOUND_PLACEHOLDER);
             // Furigana goes into the open <rt> instead of the line.
             for (Frame f : stack) {
                 if (f.rubyText() != null) {
@@ -304,6 +316,22 @@ public final class CardHtml {
                 }
             }
             append(collapse(text), style());
+        }
+
+        /**
+         * A picture from the media folder gets a line of its own; anything else (a web address,
+         * inline data, no source) stays a placeholder.
+         */
+        private void image(Map<String, String> attrs) {
+            String src = attrs.getOrDefault("src", "").trim();
+            String lower = src.toLowerCase(Locale.ROOT);
+            if (src.isEmpty() || lower.contains("://") || lower.startsWith("data:") || lower.startsWith("//")) {
+                append(IMAGE_PLACEHOLDER, style().withDim());
+                return;
+            }
+            endLine(false);
+            lines.add(new Line(List.of(), false, new Image(percentDecode(src), pixels(attrs.get("width")),
+                    pixels(attrs.get("height")))));
         }
 
         private void append(String text, RunStyle style) {
@@ -470,6 +498,48 @@ public final class CardHtml {
             return -1;
         }
         return NAMED_COLORS.getOrDefault(v, -1);
+    }
+
+    /** Removes invisible direction marks, which the game's font can't draw. */
+    public static String stripDirectionMarks(String text) {
+        return DIRECTION_MARKS.matcher(text).replaceAll("");
+    }
+
+    /** "200" or "200px" as a number; -1 for anything else (percentages, "auto", missing). */
+    private static int pixels(String value) {
+        if (value == null) {
+            return -1;
+        }
+        String v = value.trim().toLowerCase(Locale.ROOT);
+        if (v.endsWith("px")) {
+            v = v.substring(0, v.length() - 2).trim();
+        }
+        try {
+            int n = (int) Math.round(Double.parseDouble(v));
+            return n > 0 ? n : -1;
+        } catch (NumberFormatException e) {
+            return -1;
+        }
+    }
+
+    /** Decodes %XX escapes as UTF-8, leaving '+' alone (it's a legal file name character). */
+    static String percentDecode(String text) {
+        if (text.indexOf('%') < 0) {
+            return text;
+        }
+        java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (c == '%' && i + 2 < text.length() && Character.digit(text.charAt(i + 1), 16) >= 0
+                    && Character.digit(text.charAt(i + 2), 16) >= 0) {
+                bytes.write(Integer.parseInt(text.substring(i + 1, i + 3), 16));
+                i += 2;
+            } else {
+                byte[] b = String.valueOf(c).getBytes(java.nio.charset.StandardCharsets.UTF_8);
+                bytes.write(b, 0, b.length);
+            }
+        }
+        return bytes.toString(java.nio.charset.StandardCharsets.UTF_8);
     }
 
     static String decodeEntities(String text) {

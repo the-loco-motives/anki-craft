@@ -127,6 +127,11 @@ class ReviewSessionTest {
         }
 
         @Override
+        public CompletableFuture<Optional<byte[]>> retrieveMediaFile(String filename) {
+            return CompletableFuture.completedFuture(Optional.empty());
+        }
+
+        @Override
         public CompletableFuture<Boolean> guiAnswerCard(int ease) {
             if (reviewing == null || due.get(reviewing).isEmpty()) {
                 return reply("guiAnswerCard " + ease, false);
