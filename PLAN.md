@@ -229,6 +229,11 @@ minutes in the background, toggleable.
 - Debug command `/ankicraft ping` (client command) that prints the AnkiConnect version in chat.
 - **Done when** tests pass and `/ankicraft ping` works with Anki open and gives a clear
   message with Anki closed.
+- **Status (2026-12-08):** client, config and command written; 24 tests pass against a fake
+  AnkiConnect, and `-PliveAnki` passes against a real Anki (read-only calls only). The in-game
+  `/ankicraft ping` check is done by hand on each version. Found while testing: AnkiConnect's
+  `getDeckStats` leaves out an empty "Default" deck, so M2's deck picker should only list
+  decks that come back with stats.
 
 ### M2 – Playable review loop (MVP)
 - Keybind → connection check → `DeckSelectScreen` → `ReviewScreen`.

@@ -3,8 +3,8 @@
 Review your [Anki](https://apps.ankiweb.net/) cards inside Minecraft. The mod talks to Anki on
 your own computer through the [AnkiConnect](https://ankiweb.net/shared/info/2055492159) add-on.
 
-**Status: early development (M0, project setup).** It loads, but doesn't do anything yet.
-See [PLAN.md](PLAN.md) for the roadmap.
+**Status: early development (M1).** It can talk to AnkiConnect (`/ankicraft ping`), but there's
+no review screen yet. See [PLAN.md](PLAN.md) for the roadmap.
 
 ## Status
 
@@ -21,6 +21,23 @@ Each Minecraft version lives on its own branch. **This is the `1.21.1` branch.**
 
 The mod is client-only: servers don't need it, and you can join servers that don't have it.
 
+## Usage
+
+1. Install the [AnkiConnect](https://ankiweb.net/shared/info/2055492159) add-on in Anki
+   (Tools → Add-ons → Get Add-ons, code `2055492159`) and keep Anki open.
+2. In Minecraft, run `/ankicraft ping` to check the connection.
+
+## Configuration
+
+`config/ankicraft.json` is created on first launch:
+
+| Option | Default | What it does |
+|---|---|---|
+| `host` | `127.0.0.1` | Where AnkiConnect listens |
+| `port` | `8765` | AnkiConnect's port |
+| `apiKey` | empty | AnkiConnect's API key, if you set one in its config |
+| `timeoutMs` | `5000` | How long to wait for Anki, in milliseconds |
+
 ## Building
 
 Needs JDK 21 or newer (Gradle runs on it; the jars target Java 21).
@@ -31,6 +48,14 @@ Needs JDK 21 or newer (Gradle runs on it; the jars target Java 21).
 
 Jars are written to `fabric/build/libs/ankicraft-fabric-<version>.jar` and
 `neoforge/build/libs/ankicraft-neoforge-<version>.jar`.
+
+Tests (`./gradlew build` runs them too). They use a fake AnkiConnect, so Anki doesn't need to
+be open. Add `-PliveAnki` to also run read-only checks against a running Anki:
+
+```
+./gradlew :common:test
+./gradlew :common:test -PliveAnki
+```
 
 Dev clients:
 
