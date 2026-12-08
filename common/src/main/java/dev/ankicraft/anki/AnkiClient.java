@@ -38,6 +38,9 @@ public interface AnkiClient {
     /** The card the reviewer is showing; empty when Anki isn't reviewing (or the deck is done). */
     CompletableFuture<Optional<ReviewCard>> guiCurrentCard();
 
+    /** Restarts Anki's answer timer for the current card, so its time stats match the game. */
+    CompletableFuture<Boolean> guiStartCardTimer();
+
     /** Reveals the answer in Anki's reviewer, so its state matches the game's. */
     CompletableFuture<Boolean> guiShowAnswer();
 
