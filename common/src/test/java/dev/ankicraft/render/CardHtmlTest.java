@@ -12,7 +12,8 @@ import org.junit.jupiter.api.Test;
 /** Card HTML in the shapes Anki note types produce (made-up content). */
 class CardHtmlTest {
     private static List<String> text(String html) {
-        return CardHtml.parse(html).stream().map(l -> l.separator() ? "---" : l.plainText()).toList();
+        return CardHtml.parse(html).stream().map(l -> l.separator() ? "---"
+                : l.image() != null ? "img:" + l.image().file() : l.plainText()).toList();
     }
 
     private static Run runWith(String html, String text) {
@@ -94,7 +95,9 @@ class CardHtmlTest {
 
     @Test
     void imagesAndSoundsBecomePlaceholders() {
-        assertEquals(List.of("[image] cat"), text("<img src=\"cat.jpg\"> cat"));
+        assertEquals(List.of("img:cat.jpg", "cat"), text("<img src=\"cat.jpg\"> cat"));
+        assertEquals(List.of("[image] cat"), text("<img src=\"https://example.com/cat.jpg\"> cat"));
+        assertEquals(List.of("[image] cat"), text("<img alt=\"\"> cat"));
         assertEquals(List.of("♪ word"), text("[sound:word_123.mp3] word"));
         assertEquals(List.of("word ♪"), text("word [anki:play:a:0]"));
     }
@@ -150,5 +153,17 @@ class CardHtmlTest {
         assertEquals(0x00FFFF, CardHtml.parseColor("Cyan"));
         assertEquals(-1, CardHtml.parseColor("#12"));
         assertEquals(-1, CardHtml.parseColor("inherit"));
+    }
+
+    @Test
+    void imagesKeepTheirFileAndSize() {
+        CardHtml.Image image = CardHtml.parse("a<img src=\"my%20cat+dog.jpg\" width=\"120px\" height=\"50%\">b").get(1).image();
+        assertEquals(new CardHtml.Image("my cat+dog.jpg", 120, -1), image);
+    }
+
+    @Test
+    void directionMarksAreDropped() {
+        assertEquals(List.of("10m"), text("⁨10⁩m"));
+        assertEquals("<10m", CardHtml.stripDirectionMarks("<⁨10⁩m"));
     }
 }
