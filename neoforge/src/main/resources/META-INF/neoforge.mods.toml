@@ -1,5 +1,5 @@
 modLoader = "javafml"
-loaderVersion = "[47,)"
+loaderVersion = "[4,)"
 license = "MIT"
 
 [[mods]]
@@ -13,15 +13,15 @@ Review your Anki cards inside Minecraft, through the AnkiConnect add-on.
 displayTest = "IGNORE_ALL_VERSION"
 
 [[dependencies.ankicraft]]
-modId = "forge"
-mandatory = true
-versionRange = "[47,)"
+modId = "neoforge"
+type = "required"
+versionRange = "[21.1,)"
 ordering = "NONE"
 side = "BOTH"
 
 [[dependencies.ankicraft]]
 modId = "minecraft"
-mandatory = true
-versionRange = "[${minecraft_version},1.20.2)"
+type = "required"
+versionRange = "[${minecraft_version},1.21.2)"
 ordering = "NONE"
 side = "BOTH"

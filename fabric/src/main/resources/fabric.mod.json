@@ -16,6 +16,6 @@
     "fabricloader": ">=${fabric_loader_min}",
     "fabric-api": "*",
     "minecraft": "~${minecraft_version}",
-    "java": ">=17"
+    "java": ">=21"
   }
 }

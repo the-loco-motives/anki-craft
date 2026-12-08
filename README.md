@@ -17,26 +17,26 @@ See [PLAN.md](PLAN.md) for the roadmap.
 | 26.3 | Fabric | `26.3` | In development |
 | 26.3 | NeoForge | `26.3` | In development |
 
-Each Minecraft version lives on its own branch. **This is the `main` branch (1.20.1).**
+Each Minecraft version lives on its own branch. **This is the `1.21.1` branch.**
 
 The mod is client-only: servers don't need it, and you can join servers that don't have it.
 
 ## Building
 
-Needs JDK 21 or newer (Gradle runs on it; the jars target Java 17).
+Needs JDK 21 or newer (Gradle runs on it; the jars target Java 21).
 
 ```
 ./gradlew build
 ```
 
 Jars are written to `fabric/build/libs/ankicraft-fabric-<version>.jar` and
-`forge/build/libs/ankicraft-forge-<version>.jar`.
+`neoforge/build/libs/ankicraft-neoforge-<version>.jar`.
 
 Dev clients:
 
 ```
 ./gradlew :fabric:runClient
-./gradlew :forge:runClient
+./gradlew :neoforge:runClient
 ```
 
 ## Project layout
@@ -47,7 +47,7 @@ official mappings, so the shared code ports across loaders unchanged.
 ```
 common/   Loader-independent code (vanilla classes only)
 fabric/   Fabric client entrypoint
-forge/    Forge entrypoint (does nothing on a dedicated server)
+neoforge/ NeoForge client entrypoint (never loaded on a dedicated server)
 ```
 
 ## License
