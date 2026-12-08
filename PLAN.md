@@ -219,6 +219,11 @@ minutes in the background, toggleable.
   way (26.3 with `loom-no-remap`).
 - **Done when** `./gradlew :fabric:runClient` and the Forge/NeoForge `runClient` launch with
   the mod listed, on all three branches.
+- **Status: done (2026-12-08).** All six dev clients reach the title screen with AnkiCraft
+  loaded. One change from mc-multi-lang's build files: the Forge/NeoForge modules don't add
+  common to `developmentForge`/`developmentNeoForge`. The `loom.mods` block already puts
+  common in the dev client, and a second copy made Forge/NeoForge refuse to start (two modules
+  with package `dev.ankicraft`). Keep that when copying build files between branches.
 
 ### M1 – AnkiConnect client (no UI)
 - `AnkiConnectClient` with `version`, `deckNamesAndIds`, `getDeckStats`, `guiDeckReview`,
