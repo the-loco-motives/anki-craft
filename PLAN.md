@@ -224,6 +224,9 @@ minutes in the background, toggleable.
   common to `developmentForge`/`developmentNeoForge`. The `loom.mods` block already puts
   common in the dev client, and a second copy made Forge/NeoForge refuse to start (two modules
   with package `dev.ankicraft`). Keep that when copying build files between branches.
+  Caveat from testing mc-multi-lang: on 1.21.1 NeoForge, a mixin config in `common` can't be
+  found once that line is gone, so if AnkiCraft ever adds common mixins, put the line back on
+  1.21.1. That branch then starts fine, only with common listed as a separate `generated_…` mod.
 
 ### M1 – AnkiConnect client (no UI)
 - `AnkiConnectClient` with `version`, `deckNamesAndIds`, `getDeckStats`, `guiDeckReview`,
