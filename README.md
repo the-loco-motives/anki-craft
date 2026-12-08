@@ -17,13 +17,13 @@ See [PLAN.md](PLAN.md) for the roadmap.
 | 26.3 | Fabric | `26.3` | In development |
 | 26.3 | NeoForge | `26.3` | In development |
 
-Each Minecraft version lives on its own branch. **This is the `1.21.1` branch.**
+Each Minecraft version lives on its own branch. **This is the `26.3` branch.**
 
 The mod is client-only: servers don't need it, and you can join servers that don't have it.
 
 ## Building
 
-Needs JDK 21 or newer (Gradle runs on it; the jars target Java 21).
+Needs JDK 21 or newer for Gradle, plus JDK 25 to compile (Gradle downloads it if it isn't installed).
 
 ```
 ./gradlew build
