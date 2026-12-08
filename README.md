@@ -3,8 +3,8 @@
 Review your [Anki](https://apps.ankiweb.net/) cards inside Minecraft. The mod talks to Anki on
 your own computer through the [AnkiConnect](https://ankiweb.net/shared/info/2055492159) add-on.
 
-**Status: early development (M2).** You can pick a deck and review its cards in game. Images,
-audio and a config screen come later. See [PLAN.md](PLAN.md) for the roadmap.
+**Status: early development (M2).** You can pick a deck and review its cards in game, images
+included (PNG, JPEG, GIF, BMP). Audio and a config screen come later. See [PLAN.md](PLAN.md) for the roadmap.
 
 ## Status
 

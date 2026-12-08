@@ -37,6 +37,7 @@ public final class ReviewScreen extends Screen {
     private static final int COUNT_COLUMN = 34;
 
     private final ReviewSession session;
+    private final CardImages images;
     private volatile boolean dirty;
     private State shown;
     private int busyTicks;
@@ -54,6 +55,7 @@ public final class ReviewScreen extends Screen {
         this.session = session;
         this.shown = session.state();
         session.setListener(() -> dirty = true);
+        this.images = new CardImages(AnkiCraft.client(), Minecraft.getInstance(), () -> dirty = true);
     }
 
     /** Opens the screen and starts a session against the configured AnkiConnect. */
@@ -91,7 +93,10 @@ public final class ReviewScreen extends Screen {
         State state = session.state();
         List<Button> buttons = new ArrayList<>();
         if (state instanceof Reviewing r) {
-            rows = CardText.layout(r.answerShown() ? r.card().answer() : r.card().question(), font, contentWidth());
+            CardText.ImageSource source = new CardText.ImageSource(images,
+                    Math.max(1.0, Minecraft.getInstance().getWindow().getGuiScale()), (bottom() - TOP) * 3 / 5);
+            rows = CardText.layout(r.answerShown() ? r.card().answer() : r.card().question(), font, contentWidth(),
+                    source);
             clampScroll();
             if (!r.answerShown()) {
                 buttons.add(button(Component.translatable("ankicraft.screen.show_answer"), 150, session::showAnswer));
@@ -185,6 +190,7 @@ public final class ReviewScreen extends Screen {
             boolean sameCard = before instanceof Reviewing b && b.card().cardId() == r.card().cardId();
             if (!sameCard) {
                 scroll = 0;
+                images.clear();
             }
         } else if (after instanceof ChoosingDeck c) {
             selected = 0;
@@ -201,6 +207,7 @@ public final class ReviewScreen extends Screen {
     @Override
     public void removed() {
         session.close();
+        images.close();
     }
 
     @Override
@@ -273,19 +280,24 @@ public final class ReviewScreen extends Screen {
         int cw = contentWidth();
         int top = TOP;
         int bottom = bottom();
-        int lineH = rowHeight();
         g.enableScissor(left - 8, top, left + cw + 8, bottom);
         int y = top + 4 - scroll;
         for (CardText.Row row : rows) {
-            if (y + lineH >= top && y <= bottom) {
-                if (row.separator()) {
-                    g.fill(left, y + lineH / 2 - 1, left + cw, y + lineH / 2, 0x60FFFFFF);
+            int rowH = row.height();
+            if (y + rowH >= top && y <= bottom) {
+                if (row.image() != null) {
+                    CardImages.Texture t = row.image();
+                    int ih = rowH - 4;
+                    g.blit(t.id(), (width - row.imageWidth()) / 2, y + 2, row.imageWidth(), ih, 0, 0,
+                            t.width(), t.height(), t.width(), t.height());
+                } else if (row.separator()) {
+                    g.fill(left, y + rowH / 2 - 1, left + cw, y + rowH / 2, 0x60FFFFFF);
                 } else {
                     int w = font.width(row.text());
                     g.drawString(font, row.text(), (width - w) / 2, y, 0xFFFFFF, true);
                 }
             }
-            y += lineH;
+            y += rowH;
         }
         g.disableScissor();
         // A thin bar showing where the scroll is, when the card is taller than the view.
@@ -355,7 +367,7 @@ public final class ReviewScreen extends Screen {
     // ---- scrolling ----
 
     private int maxScroll() {
-        return Math.max(0, rows.size() * rowHeight() + 8 - (bottom() - TOP));
+        return Math.max(0, rows.stream().mapToInt(CardText.Row::height).sum() + 8 - (bottom() - TOP));
     }
 
     private void clampScroll() {
