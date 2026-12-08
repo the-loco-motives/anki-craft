@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "ankicraft",
+  "version": "${version}",
+  "name": "AnkiCraft",
+  "description": "Review your Anki cards inside Minecraft, through the AnkiConnect add-on.",
+  "authors": [],
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "dev.ankicraft.fabric.AnkiCraftFabric"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=${fabric_loader_min}",
+    "fabric-api": "*",
+    "minecraft": "~${minecraft_version}",
+    "java": ">=17"
+  }
+}

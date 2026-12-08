@@ -1,0 +1,55 @@
+# AnkiCraft
+
+Review your [Anki](https://apps.ankiweb.net/) cards inside Minecraft. The mod talks to Anki on
+your own computer through the [AnkiConnect](https://ankiweb.net/shared/info/2055492159) add-on.
+
+**Status: early development (M0, project setup).** It loads, but doesn't do anything yet.
+See [PLAN.md](PLAN.md) for the roadmap.
+
+## Status
+
+| Minecraft | Loader | Branch | Status |
+|---|---|---|---|
+| 1.20.1 | Fabric | `main` | In development |
+| 1.20.1 | Forge | `main` | In development |
+| 1.21.1 | Fabric | `1.21.1` | In development |
+| 1.21.1 | NeoForge | `1.21.1` | In development |
+| 26.3 | Fabric | `26.3` | In development |
+| 26.3 | NeoForge | `26.3` | In development |
+
+Each Minecraft version lives on its own branch. **This is the `main` branch (1.20.1).**
+
+The mod is client-only: servers don't need it, and you can join servers that don't have it.
+
+## Building
+
+Needs JDK 21 or newer (Gradle runs on it; the jars target Java 17).
+
+```
+./gradlew build
+```
+
+Jars are written to `fabric/build/libs/ankicraft-fabric-<version>.jar` and
+`forge/build/libs/ankicraft-forge-<version>.jar`.
+
+Dev clients:
+
+```
+./gradlew :fabric:runClient
+./gradlew :forge:runClient
+```
+
+## Project layout
+
+Built with [Architectury Loom](https://github.com/architectury/architectury-loom) and Mojang's
+official mappings, so the shared code ports across loaders unchanged.
+
+```
+common/   Loader-independent code (vanilla classes only)
+fabric/   Fabric client entrypoint
+forge/    Forge entrypoint (does nothing on a dedicated server)
+```
+
+## License
+
+MIT

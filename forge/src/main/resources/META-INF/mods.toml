@@ -1,0 +1,27 @@
+modLoader = "javafml"
+loaderVersion = "[47,)"
+license = "MIT"
+
+[[mods]]
+modId = "ankicraft"
+version = "${version}"
+displayName = "AnkiCraft"
+description = '''
+Review your Anki cards inside Minecraft, through the AnkiConnect add-on.
+'''
+# Client-only: servers don't need it, and clients with it can join servers without it.
+displayTest = "IGNORE_ALL_VERSION"
+
+[[dependencies.ankicraft]]
+modId = "forge"
+mandatory = true
+versionRange = "[47,)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.ankicraft]]
+modId = "minecraft"
+mandatory = true
+versionRange = "[${minecraft_version},1.20.2)"
+ordering = "NONE"
+side = "BOTH"
