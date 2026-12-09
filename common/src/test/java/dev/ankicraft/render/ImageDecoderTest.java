@@ -48,4 +48,76 @@ class ImageDecoderTest {
         assertTrue(ImageDecoder.decode(new byte[] {1, 2, 3}).isEmpty());
         assertTrue(ImageDecoder.decode("RIFF....WEBPVP8 ".getBytes()).isEmpty());
     }
+
+    @Test
+    void readsWebP() {
+        byte[] webp = solidLosslessWebP(4, 3, 0xFF, 0x20, 0xC0, 0x40);
+        assertTrue(ImageDecoder.isWebP(webp));
+        ImageDecoder.Decoded d = ImageDecoder.decode(webp).orElseThrow();
+        assertEquals(4, d.width());
+        assertEquals(3, d.height());
+        assertEquals(0xFF20C040, d.argb()[5]);
+    }
+
+    /**
+     * A lossless (VP8L) WebP of one colour: no transforms, and each of the five prefix codes has a
+     * single symbol, so the pixels themselves take no bits at all.
+     */
+    private static byte[] solidLosslessWebP(int width, int height, int a, int r, int g, int b) {
+        Bits bits = new Bits();
+        bits.write(width - 1, 14).write(height - 1, 14).write(1, 1).write(0, 3); // size, alpha used, version
+        bits.write(0, 1).write(0, 1).write(0, 1); // no transform, no colour cache, no meta prefix codes
+        for (int symbol : new int[] {g, r, b, a, 0}) { // green, red, blue, alpha, distance
+            bits.write(1, 1).write(0, 1).write(1, 1).write(symbol, 8); // simple code, 1 symbol, 8-bit
+        }
+        byte[] stream = bits.bytes();
+        int chunk = 1 + stream.length;
+        int padded = chunk + (chunk & 1);
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        out.writeBytes("RIFF".getBytes());
+        writeLe32(out, 4 + 8 + padded);
+        out.writeBytes("WEBPVP8L".getBytes());
+        writeLe32(out, chunk);
+        out.write(0x2F);
+        out.writeBytes(stream);
+        if ((chunk & 1) == 1) {
+            out.write(0);
+        }
+        return out.toByteArray();
+    }
+
+    private static void writeLe32(ByteArrayOutputStream out, int v) {
+        out.write(v & 0xFF);
+        out.write(v >> 8 & 0xFF);
+        out.write(v >> 16 & 0xFF);
+        out.write(v >> 24 & 0xFF);
+    }
+
+    /** Writes bits least-significant first, the way VP8L reads them. */
+    private static final class Bits {
+        private final ByteArrayOutputStream out = new ByteArrayOutputStream();
+        private int current;
+        private int count;
+
+        Bits write(int value, int n) {
+            for (int i = 0; i < n; i++) {
+                current |= (value >> i & 1) << count;
+                if (++count == 8) {
+                    out.write(current);
+                    current = 0;
+                    count = 0;
+                }
+            }
+            return this;
+        }
+
+        byte[] bytes() {
+            if (count > 0) {
+                out.write(current);
+                current = 0;
+                count = 0;
+            }
+            return out.toByteArray();
+        }
+    }
 }

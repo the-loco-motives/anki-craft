@@ -60,7 +60,9 @@ final class CardImages {
                     }
                     Optional<Decoded> image = error == null ? decoded : Optional.empty();
                     if (error != null) {
-                        AnkiCraft.LOGGER.debug("Couldn't load card image {}", file, error);
+                        AnkiCraft.LOGGER.warn("Couldn't fetch card image {} from Anki: {}", file, error.toString());
+                    } else if (image.isEmpty()) {
+                        AnkiCraft.LOGGER.warn("Can't show card image {}: missing, or a format AnkiCraft can't read", file);
                     }
                     entries.put(file, image.isPresent() ? upload(image.get()) : Status.FAILED);
                     onLoaded.run();

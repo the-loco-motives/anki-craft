@@ -36,6 +36,11 @@ dependencies {
 
     common(project(path: ':common', configuration: 'namedElements')) { transitive = false }
     shadowBundle project(path: ':common', configuration: 'transformProductionNeoForge')
+    // common's WebP reader: in the dev client (NeoForge needs it as a runtime library to see it),
+    // and bundled into the jar.
+    implementation "com.twelvemonkeys.imageio:imageio-webp:${rootProject.twelvemonkeys_version}"
+    forgeRuntimeLibrary "com.twelvemonkeys.imageio:imageio-webp:${rootProject.twelvemonkeys_version}"
+    shadowBundle "com.twelvemonkeys.imageio:imageio-webp:${rootProject.twelvemonkeys_version}"
 }
 
 processResources {
@@ -50,6 +55,11 @@ processResources {
 shadowJar {
     configurations = [project.configurations.shadowBundle]
     archiveClassifier = 'dev-shadow'
+    // The WebP reader moves under our package so it can't clash with another mod's copy. Its
+    // ImageIO service files are left out: ImageDecoder calls the reader directly.
+    relocate 'com.twelvemonkeys', 'dev.ankicraft.shadow.twelvemonkeys'
+    exclude 'META-INF/services/javax.imageio.spi.*'
+    exclude 'META-INF/maven/**'
 }
 
 remapJar {
