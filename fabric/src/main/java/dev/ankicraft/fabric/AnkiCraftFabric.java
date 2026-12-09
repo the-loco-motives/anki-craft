@@ -24,6 +24,7 @@ public final class AnkiCraftFabric implements ClientModInitializer {
                 dispatcher.register(AnkiCraftCommands.<FabricClientCommandSource>tree()));
 
         KeyMappingHelper.registerKeyMapping(AnkiCraftKeys.REVIEW);
+        KeyMappingHelper.registerKeyMapping(AnkiCraftKeys.TOGGLE_HUD);
         ClientTickEvents.END_CLIENT_TICK.register(AnkiCraftClient::tick);
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(AnkiCraft.MOD_ID, "due_counter"),
                 (graphics, deltaTracker) -> AnkiHud.render(graphics));
