@@ -35,8 +35,8 @@ public final class AnkiCraftConfig {
     public String defaultDeck = "";
     /** Whether the review screen pauses a singleplayer game (multiplayer games never pause). */
     public boolean pauseGame = true;
-    /** Whether the corner counter ("Anki: 43 due") is shown while playing. */
-    public boolean hud = true;
+    /** Whether the corner counter ("Anki: 43 due") is shown while playing. Off until switched on. */
+    public boolean hud = false;
 
     public Duration timeout() {
         return Duration.ofMillis(timeoutMs);
