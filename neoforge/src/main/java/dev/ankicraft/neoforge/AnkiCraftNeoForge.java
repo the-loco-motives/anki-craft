@@ -36,10 +36,7 @@ public final class AnkiCraftNeoForge {
         // The Config button in the mods list.
         container.registerExtensionPoint(IConfigScreenFactory.class, (mod, parent) -> new SettingsScreen(parent));
 
-        modBus.addListener((RegisterKeyMappingsEvent event) -> {
-            event.register(AnkiCraftKeys.REVIEW);
-            event.register(AnkiCraftKeys.TOGGLE_HUD);
-        });
+        modBus.addListener((RegisterKeyMappingsEvent event) -> event.register(AnkiCraftKeys.REVIEW));
         modBus.addListener((RegisterGuiLayersEvent event) -> event.registerAboveAll(
                 Identifier.fromNamespaceAndPath(AnkiCraft.MOD_ID, "due_counter"),
                 (graphics, deltaTracker) -> AnkiHud.render(graphics)));
