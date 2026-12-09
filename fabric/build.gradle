@@ -45,6 +45,9 @@ dependencies {
 
     common(project(path: ':common')) { transitive = false }
     shadowBundle project(path: ':common', configuration: 'transformProductionFabric')
+    // common's WebP reader: on the dev classpath, and bundled into the jar.
+    implementation "com.twelvemonkeys.imageio:imageio-webp:${rootProject.twelvemonkeys_version}"
+    shadowBundle "com.twelvemonkeys.imageio:imageio-webp:${rootProject.twelvemonkeys_version}"
 }
 
 processResources {
@@ -67,6 +70,11 @@ shadowJar {
     from(zipTree(jar.archiveFile))
     configurations = [project.configurations.shadowBundle]
     archiveClassifier = null
+    // The WebP reader moves under our package so it can't clash with another mod's copy. Its
+    // ImageIO service files are left out: ImageDecoder calls the reader directly.
+    relocate 'com.twelvemonkeys', 'dev.ankicraft.shadow.twelvemonkeys'
+    exclude 'META-INF/services/javax.imageio.spi.*'
+    exclude 'META-INF/maven/**'
 }
 
 assemble.dependsOn shadowJar
