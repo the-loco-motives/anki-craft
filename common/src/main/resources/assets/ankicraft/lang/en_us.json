@@ -30,5 +30,7 @@
   "ankicraft.screen.finished": "Congratulations! You have finished %s for now.",
   "ankicraft.screen.another_deck": "Choose another deck",
   "ankicraft.screen.no_pause": "The game keeps running while you review.",
-  "ankicraft.screen.replay": "Replay audio (R)"
+  "ankicraft.screen.replay": "Replay audio (R)",
+  "ankicraft.settings.title": "AnkiCraft Settings",
+  "ankicraft.settings.clash": "Also used by: %s"
 }
