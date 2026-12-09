@@ -276,6 +276,16 @@ minutes in the background, toggleable.
   colour if it's readable.
 - Basic LaTeX/MathJax fallback: show the source text in a monospace style.
 - **Done when** an image-occlusion-free picture deck and a cloze deck both render legibly.
+- *Built:* the `<style>` block Anki puts at the top of each card is read for simple rules (a tag,
+  a class, or both, optionally after `.card`/`html`/`body`): colour, bold, italic, underline,
+  strike-through, `display: none` and `text-align`. Lines follow `.card`'s `text-align`, then
+  their block's (also `<center>` and `align=`); with no stylesheet at all they stay centred. The
+  screen is dark, so cards show the way Anki's night mode shows them: night-mode rules
+  (`.nightMode .cloze`, `.card.night_mode`) win, a `.card` background is drawn only when it's
+  dark or comes from a night-mode rule (the default white is ignored), and any colour with a
+  contrast under 3:1 against the background falls back to a readable one. MathJax source
+  (`\(...\)`, `\[...\]`) loses its delimiters and shows in the game's Unicode font; display
+  maths gets its own line.
 
 ### M4 – Polish and config
 - Mod Menu + Cloth Config screen: host, port, API key, timeout, pause in singleplayer, HUD
