@@ -31,12 +31,8 @@ public final class AnkiCraftConfig {
     public int timeoutMs = DEFAULT_TIMEOUT_MS;
     /** The deck opened last time, highlighted in the deck picker. */
     public String lastDeck = "";
-    /** A deck to open straight away, skipping the deck picker. Empty to pick each time. */
-    public String defaultDeck = "";
     /** Whether the review screen pauses a singleplayer game (multiplayer games never pause). */
     public boolean pauseGame = true;
-    /** Whether the corner counter ("Anki: 43 due") is shown while playing. Off until switched on. */
-    public boolean hud = false;
 
     public Duration timeout() {
         return Duration.ofMillis(timeoutMs);
@@ -87,9 +83,6 @@ public final class AnkiCraftConfig {
         apiKey = apiKey.trim();
         if (lastDeck == null) {
             lastDeck = "";
-        }
-        if (defaultDeck == null) {
-            defaultDeck = "";
         }
         if (timeoutMs < MIN_TIMEOUT_MS || timeoutMs > MAX_TIMEOUT_MS) {
             timeoutMs = DEFAULT_TIMEOUT_MS;

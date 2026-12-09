@@ -67,14 +67,11 @@ class AnkiConnectClientTest {
     }
 
     @Test
-    void undoesAndCountsReviewsToday() throws Exception {
+    void undoesTheLastAction() throws Exception {
         anki.result("guiUndo", "true");
         assertTrue(await(client.guiUndo()));
         assertEquals("guiUndo", anki.lastRequest().get("action").getAsString());
 
-        anki.result("getNumCardsReviewedToday", "42");
-        assertEquals(42, await(client.numCardsReviewedToday()));
-        assertEquals("getNumCardsReviewedToday", anki.lastRequest().get("action").getAsString());
     }
 
     @Test

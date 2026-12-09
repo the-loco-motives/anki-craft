@@ -67,7 +67,7 @@ public final class ReviewScreen extends Screen {
         ReviewSession session = new ReviewSession(AnkiCraft.client(), minecraft::execute,
                 AnkiCraft.config().lastDeck, AnkiCraft::rememberDeck);
         minecraft.setScreen(new ReviewScreen(session));
-        session.startWith(AnkiCraft.config().defaultDeck);
+        session.start();
     }
 
     // ---- layout ----
@@ -239,7 +239,6 @@ public final class ReviewScreen extends Screen {
     public void removed() {
         session.close();
         images.close();
-        AnkiHud.refreshSoon(); // the counts have probably changed
     }
 
     @Override

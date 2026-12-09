@@ -35,18 +35,13 @@ public final class SettingsScreen extends Screen {
 
     private final Screen parent;
 
-    // The settings as edited; they survive the widgets being rebuilt (when the decks arrive).
+    // The settings as edited.
     private String host;
     private String port;
     private String apiKey;
     private String timeoutSeconds;
-    private String defaultDeck;
     private boolean pauseGame;
-    private boolean hud;
 
-    /** Deck names from Anki, once they arrive; null until then (or if Anki can't be reached). */
-    private List<String> decks;
-    private boolean decksRequested;
     private Component status = Component.empty();
     private int statusColor = 0xAAAAAA;
 
@@ -63,9 +58,7 @@ public final class SettingsScreen extends Screen {
         port = String.valueOf(config.port);
         apiKey = config.apiKey;
         timeoutSeconds = formatSeconds(config.timeoutMs);
-        defaultDeck = config.defaultDeck;
         pauseGame = config.pauseGame;
-        hud = config.hud;
     }
 
     private int leftColumn() {
@@ -76,13 +69,12 @@ public final class SettingsScreen extends Screen {
         return width / 2 + GAP / 2;
     }
 
-    // Rows, from the top: the key and default deck, the two switches, the address and API key
-    // (labelled above), the timeout and the connection test (labelled above), then a status line.
+    // Rows, from the top: the key and the pause switch, the address and API key (labelled above),
+    // the timeout and the connection test (labelled above), then a status line.
     private static final int ROW_KEY = 32;
-    private static final int ROW_SWITCHES = 56;
-    private static final int ROW_ADDRESS = 94;
-    private static final int ROW_TIMEOUT = 132;
-    private static final int ROW_STATUS = 160;
+    private static final int ROW_ADDRESS = 70;
+    private static final int ROW_TIMEOUT = 108;
+    private static final int ROW_STATUS = 136;
 
     @Override
     protected void init() {
@@ -99,21 +91,10 @@ public final class SettingsScreen extends Screen {
                 .bounds(left + KEY_BUTTON_WIDTH + 5, ROW_KEY, COLUMN - KEY_BUTTON_WIDTH - 5, 20).build());
         refreshKey();
 
-        addRenderableWidget(CycleButton.<String>builder(this::deckName)
-                .withValues(deckChoices())
-                .withInitialValue(defaultDeck)
-                .withTooltip(value -> Tooltip.create(Component.translatable("ankicraft.settings.deck.tooltip")))
-                .create(right, ROW_KEY, COLUMN, 20, Component.translatable("ankicraft.settings.deck"),
-                        (button, value) -> defaultDeck = value));
-
         addRenderableWidget(CycleButton.onOffBuilder(pauseGame)
                 .withTooltip(value -> Tooltip.create(Component.translatable("ankicraft.settings.pause.tooltip")))
-                .create(left, ROW_SWITCHES, COLUMN, 20, Component.translatable("ankicraft.settings.pause"),
+                .create(right, ROW_KEY, COLUMN, 20, Component.translatable("ankicraft.settings.pause"),
                         (button, value) -> pauseGame = value));
-        addRenderableWidget(CycleButton.onOffBuilder(hud)
-                .withTooltip(value -> Tooltip.create(Component.translatable("ankicraft.settings.hud.tooltip")))
-                .create(right, ROW_SWITCHES, COLUMN, 20, Component.translatable("ankicraft.settings.hud"),
-                        (button, value) -> hud = value));
 
         EditBox hostBox = box(left, ROW_ADDRESS, KEY_BUTTON_WIDTH, "ankicraft.settings.host", host, 253);
         hostBox.setResponder(value -> {
@@ -140,11 +121,6 @@ public final class SettingsScreen extends Screen {
                 .bounds(right, ROW_TIMEOUT, COLUMN, 20).build());
         addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, b -> onClose())
                 .bounds(width / 2 - 100, height - 28, 200, 20).build());
-
-        if (!decksRequested) {
-            decksRequested = true;
-            loadDecks();
-        }
     }
 
     private EditBox box(int x, int y, int boxWidth, String labelKey, String value, int maxLength) {
@@ -224,34 +200,6 @@ public final class SettingsScreen extends Screen {
                 "ankicraft.settings.clash", ComponentUtils.formatList(clashes, Component.literal(", ")))));
     }
 
-    // ---- default deck ----
-
-    private Component deckName(String deck) {
-        return deck.isEmpty() ? Component.translatable("ankicraft.settings.deck.ask") : Component.literal(deck);
-    }
-
-    /** "Choose each time", then Anki's decks; the saved deck stays a choice even if Anki is closed. */
-    private List<String> deckChoices() {
-        List<String> choices = new ArrayList<>();
-        choices.add("");
-        if (decks != null) {
-            choices.addAll(decks);
-        }
-        if (!choices.contains(defaultDeck)) {
-            choices.add(defaultDeck);
-        }
-        return choices;
-    }
-
-    private void loadDecks() {
-        AnkiCraft.client().deckNamesAndIds().whenComplete((names, error) -> minecraft.execute(() -> {
-            if (error == null && minecraft.screen == this) {
-                decks = names.keySet().stream().sorted(String.CASE_INSENSITIVE_ORDER).toList();
-                rebuildWidgets();
-            }
-        }));
-    }
-
     // ---- connection ----
 
     private void testConnection() {
@@ -281,9 +229,7 @@ public final class SettingsScreen extends Screen {
         out.apiKey = apiKey.trim();
         out.timeoutMs = parseTimeout(timeoutSeconds) > 0 ? parseTimeout(timeoutSeconds) : base.timeoutMs;
         out.lastDeck = base.lastDeck;
-        out.defaultDeck = defaultDeck;
         out.pauseGame = pauseGame;
-        out.hud = hud;
         return out;
     }
 
@@ -295,11 +241,8 @@ public final class SettingsScreen extends Screen {
         config.port = edited.port;
         config.apiKey = edited.apiKey;
         config.timeoutMs = edited.timeoutMs;
-        config.defaultDeck = edited.defaultDeck;
         config.pauseGame = edited.pauseGame;
-        config.hud = edited.hud;
         AnkiCraft.saveConfig();
-        AnkiHud.refreshSoon();
         minecraft.setScreen(parent);
     }
 
