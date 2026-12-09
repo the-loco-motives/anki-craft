@@ -114,7 +114,7 @@ header, so the default `webCorsOriginList` works as is.
 common/src/main/java/dev/ankicraft/
 ├── AnkiCraft.java                // shared init: config, client instance (called by each loader)
 ├── config/
-│   └── AnkiCraftConfig.java      // host, port, apiKey, timeoutMs, defaultDeck, pauseGame, hud
+│   └── AnkiCraftConfig.java      // host, port, apiKey, timeoutMs, pauseGame
 ├── anki/
 │   ├── AnkiClient.java           // interface: version(), decks(), startReview(deck), currentCard(), ...
 │   ├── AnkiConnectClient.java    // HttpClient + Gson implementation, all CompletableFuture-based
@@ -197,8 +197,8 @@ content with JavaScript show only their static text.
 **Controls**: `Space`/`Enter` shows the answer, `1`–`4` answer, `Esc` closes,
 `Ctrl+Z` undo (stretch), mouse works for all buttons.
 
-**Pause behaviour**: in singleplayer `isPauseScreen()` returns `true` (configurable). In
-multiplayer the game can't pause, so show a one-line warning the first time:
+**Pause behaviour**: `isPauseScreen()` follows the "Pause the game" setting, off by default, and
+only takes effect in singleplayer. Whenever the game isn't paused, show a one-line note:
 "The game keeps running while you review."
 
 **Errors**: one friendly screen covering "Anki isn't running", "AnkiConnect isn't installed
@@ -295,7 +295,7 @@ minutes in the background, toggleable.
 - GUI scale and long-content testing; translation keys (`en_us.json`).
 - **Done when** settings persist and the mod feels finished at GUI scales 1–4.
 - *Built:* the settings screen is the mod's own (no Cloth Config needed), opened from Mod Menu
-  or the Forge/NeoForge mods list: review key, pause in singleplayer, AnkiConnect host/port/API
+  or the Forge/NeoForge mods list: review key, pause in singleplayer (off by default), AnkiConnect host/port/API
   key/timeout, and a Test connection button. It saves on Done or Escape and reconnects with the
   new settings. Undo (button in the corner, or Ctrl+Z) takes back answers given in the current
   session through `guiUndo`. The answer buttons shrink to fit narrow screens.
