@@ -8,6 +8,10 @@
 # Each version branch is built at its current tip. Every branch must already have the same
 # mod_version in gradle.properties, or the run stops before anything is released.
 # The release is created as a draft, so it can be checked (and its notes edited) before publishing.
+#
+# Maven Central and Minecraft's library server sometimes refuse or garble downloads when many
+# runners ask at once, so each build retries a few times, and one failed build doesn't cancel the
+# others. If a build still fails, Re-run failed jobs builds only that one again.
 
 name: Release
 
@@ -36,7 +40,7 @@ jobs:
     name: Build ${{ matrix.minecraft }}
     runs-on: ubuntu-latest
     strategy:
-      fail-fast: true
+      fail-fast: false
       matrix:
         include:
           - branch: main
@@ -50,13 +54,13 @@ jobs:
             loaders: fabric neoforge
     steps:
       - name: Check out ${{ matrix.branch }}
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: ${{ matrix.branch }}
 
       # Gradle itself runs on JDK 21 for every branch; 26.3 also needs JDK 25 to compile.
       - name: Set up JDKs
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: |
@@ -64,7 +68,7 @@ jobs:
             21
 
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v6
 
       - name: Check the mod version
         id: version
@@ -77,9 +81,22 @@ jobs:
           fi
           echo "mod=$actual" >> "$GITHUB_OUTPUT"
 
-      # Also runs the tests, against a fake AnkiConnect.
+      # Also runs the tests, against a fake AnkiConnect. Gradle retries each download itself
+      # (with a growing pause), and the whole build is tried up to three times; files that did
+      # download are kept between attempts.
       - name: Build
-        run: bash ./gradlew build --no-daemon
+        run: |
+          for attempt in 1 2 3; do
+            if bash ./gradlew build --no-daemon                 -Dorg.gradle.internal.repository.max.retries=5                 -Dorg.gradle.internal.repository.initial.backoff=2000; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              echo "::warning::Build attempt $attempt failed; trying again in $((attempt * 60)) seconds."
+              sleep $((attempt * 60))
+            fi
+          done
+          echo "::error::The build failed three times. If the log shows a download error, re-run the failed jobs later."
+          exit 1
 
       - name: Collect the jars
         run: |
@@ -95,7 +112,7 @@ jobs:
           done
           ls -la dist
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: jars-${{ matrix.minecraft }}
           path: dist/*.jar
@@ -106,7 +123,7 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: jars-*
           path: dist
