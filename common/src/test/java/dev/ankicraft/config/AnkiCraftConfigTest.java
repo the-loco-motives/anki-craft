@@ -1,7 +1,6 @@
 package dev.ankicraft.config;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
@@ -59,11 +58,9 @@ class AnkiCraftConfigTest {
     @Test
     void filesFromOlderVersionsGetTheNewSettingsDefaults() throws IOException {
         AnkiCraftConfig config = AnkiCraftConfig.load(write(
-                "{\"host\": \"127.0.0.1\", \"port\": 8765, \"defaultDeck\": null, \"timeoutMs\": 999999}"));
+                "{\"host\": \"127.0.0.1\", \"port\": 8765, \"timeoutMs\": 999999}"));
 
-        assertEquals("", config.defaultDeck);
         assertTrue(config.pauseGame);
-        assertFalse(config.hud, "the due counter is off unless switched on");
         assertEquals(5000, config.timeoutMs, "over a minute is out of range");
     }
 

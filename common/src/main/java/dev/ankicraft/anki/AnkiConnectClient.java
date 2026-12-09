@@ -167,11 +167,6 @@ public final class AnkiConnectClient implements AnkiClient {
     }
 
     @Override
-    public CompletableFuture<Integer> numCardsReviewedToday() {
-        return call("getNumCardsReviewedToday", null, JsonElement::getAsInt);
-    }
-
-    @Override
     public CompletableFuture<Optional<byte[]>> retrieveMediaFile(String filename) {
         JsonObject params = new JsonObject();
         params.addProperty("filename", filename);

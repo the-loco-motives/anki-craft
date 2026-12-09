@@ -2,15 +2,12 @@ package dev.ankicraft.forge;
 
 import dev.ankicraft.AnkiCraft;
 import dev.ankicraft.command.AnkiCraftCommands;
-import dev.ankicraft.screen.AnkiCraftClient;
 import dev.ankicraft.screen.AnkiCraftKeys;
-import dev.ankicraft.screen.AnkiHud;
 import dev.ankicraft.screen.SettingsScreen;
 import net.minecraft.client.Minecraft;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraftforge.client.ConfigScreenHandler;
 import net.minecraftforge.client.event.RegisterClientCommandsEvent;
-import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
 import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.TickEvent;
@@ -35,11 +32,9 @@ final class AnkiCraftForgeClient {
                 () -> new ConfigScreenHandler.ConfigScreenFactory((minecraft, parent) -> new SettingsScreen(parent)));
 
         modBus.addListener((RegisterKeyMappingsEvent event) -> event.register(AnkiCraftKeys.REVIEW));
-        modBus.addListener((RegisterGuiOverlaysEvent event) -> event.registerAboveAll("due_counter",
-                (gui, graphics, partialTick, screenWidth, screenHeight) -> AnkiHud.render(graphics)));
         MinecraftForge.EVENT_BUS.addListener((TickEvent.ClientTickEvent event) -> {
             if (event.phase == TickEvent.Phase.END) {
-                AnkiCraftClient.tick(Minecraft.getInstance());
+                AnkiCraftKeys.tick(Minecraft.getInstance());
             }
         });
     }

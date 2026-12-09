@@ -143,11 +143,6 @@ class ReviewSessionTest {
         }
 
         @Override
-        public CompletableFuture<Integer> numCardsReviewedToday() {
-            return reply("getNumCardsReviewedToday", answers.size());
-        }
-
-        @Override
         public CompletableFuture<Optional<byte[]>> retrieveMediaFile(String filename) {
             return CompletableFuture.completedFuture(Optional.empty());
         }
@@ -254,18 +249,6 @@ class ReviewSessionTest {
 
         session.undo();
         assertEquals(3, reviewing().card().cardId());
-    }
-
-    @Test
-    void startWithOpensTheDefaultDeckWhenAnkiHasIt() {
-        session.startWith("Japanese::Kanji");
-        assertEquals(3, reviewing().card().cardId());
-        assertTrue(anki.calls.contains("guiDeckReview Japanese::Kanji"));
-        assertEquals(List.of(), remembered, "the default deck isn't saved as the last one picked");
-
-        ReviewSession other = new ReviewSession(anki, Runnable::run, "", d -> {});
-        other.startWith("Gone");
-        assertInstanceOf(ChoosingDeck.class, other.state(), "a missing default deck falls back to the picker");
     }
 
     @Test
