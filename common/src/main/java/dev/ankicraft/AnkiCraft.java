@@ -21,8 +21,19 @@ public final class AnkiCraft {
     public static void init(Path loaderConfigDir) {
         configFile = loaderConfigDir.resolve(MOD_ID + ".json");
         config = AnkiCraftConfig.load(configFile);
-        client = new AnkiConnectClient(config.host, config.port, config.apiKey, config.timeout());
+        client = clientFor(config);
         LOGGER.info("AnkiCraft loaded (AnkiConnect at {})", client.address());
+    }
+
+    /** A client for the connection settings in {@code settings}. */
+    public static AnkiClient clientFor(AnkiCraftConfig settings) {
+        return new AnkiConnectClient(settings.host, settings.port, settings.apiKey, settings.timeout());
+    }
+
+    /** Saves the settings after the player changed them, and reconnects with the new ones. */
+    public static void saveConfig() {
+        config.sanitized().save(configFile);
+        client = clientFor(config);
     }
 
     public static AnkiCraftConfig config() {

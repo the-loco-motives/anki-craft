@@ -33,6 +33,8 @@ class ReviewSessionTest {
         final Map<String, Deque<ReviewCard>> due = new LinkedHashMap<>();
         final List<String> answers = new ArrayList<>();
         final List<String> calls = new ArrayList<>();
+        /** Answered cards, newest first, so guiUndo can put them back. */
+        final Deque<ReviewCard> answered = new ArrayDeque<>();
         String reviewing;
         boolean answerShown;
         int version = 6;
@@ -129,6 +131,18 @@ class ReviewSessionTest {
         }
 
         @Override
+        public CompletableFuture<Boolean> guiUndo() {
+            if (answered.isEmpty()) {
+                return reply("guiUndo", false);
+            }
+            ReviewCard card = answered.pop();
+            due.get(reviewing).push(card);
+            answers.add("undo " + card.cardId());
+            answerShown = false;
+            return reply("guiUndo", true);
+        }
+
+        @Override
         public CompletableFuture<Optional<byte[]>> retrieveMediaFile(String filename) {
             return CompletableFuture.completedFuture(Optional.empty());
         }
@@ -139,6 +153,7 @@ class ReviewSessionTest {
                 return reply("guiAnswerCard " + ease, false);
             }
             ReviewCard card = due.get(reviewing).poll();
+            answered.push(card);
             answers.add(card.cardId() + ":" + ease);
             answerShown = false;
             return reply("guiAnswerCard " + ease, true);
@@ -204,6 +219,36 @@ class ReviewSessionTest {
         assertEquals(new Finished("Japanese"), session.state());
         assertEquals(List.of("1:3", "2:1"), anki.answers);
         assertTrue(anki.calls.contains("guiStartCardTimer"));
+    }
+
+    @Test
+    void undoTakesBackTheLastAnswer() {
+        session.start();
+        session.openDeck("Japanese");
+        assertFalse(session.canUndo(), "nothing answered yet");
+
+        session.showAnswer();
+        session.answer(3);
+        assertEquals(2, reviewing().card().cardId());
+        assertTrue(session.canUndo());
+
+        session.undo();
+        assertEquals(1, reviewing().card().cardId(), "the undone card comes back");
+        assertFalse(reviewing().answerShown());
+        assertFalse(session.canUndo(), "only answers given in this session can be undone");
+        assertEquals(List.of("1:3", "undo 1"), anki.answers);
+    }
+
+    @Test
+    void undoWorksAfterFinishingTheDeck() {
+        session.start();
+        session.openDeck("Japanese::Kanji");
+        session.showAnswer();
+        session.answer(4);
+        assertEquals(new Finished("Japanese::Kanji"), session.state());
+
+        session.undo();
+        assertEquals(3, reviewing().card().cardId());
     }
 
     @Test

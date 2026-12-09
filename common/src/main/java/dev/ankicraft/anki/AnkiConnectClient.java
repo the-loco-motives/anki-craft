@@ -161,7 +161,11 @@ public final class AnkiConnectClient implements AnkiClient {
         return call("guiAnswerCard", params, AnkiConnectClient::asBoolean);
     }
 
-    /** Sends one action and converts its result; a result of the wrong shape is a BAD_RESPONSE. */
+    @Override
+    public CompletableFuture<Boolean> guiUndo() {
+        return call("guiUndo", null, AnkiConnectClient::asBoolean);
+    }
+
     @Override
     public CompletableFuture<Optional<byte[]>> retrieveMediaFile(String filename) {
         JsonObject params = new JsonObject();
@@ -175,6 +179,7 @@ public final class AnkiConnectClient implements AnkiClient {
         });
     }
 
+    /** Sends one action and converts its result; a result of the wrong shape is a BAD_RESPONSE. */
     private <T> CompletableFuture<T> call(String action, JsonObject params, Function<JsonElement, T> convert) {
         JsonObject body = new JsonObject();
         body.addProperty("action", action);
