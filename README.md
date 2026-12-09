@@ -25,8 +25,8 @@ The mod is client-only: servers don't need it, and you can join servers that don
 
 1. Install the [AnkiConnect](https://ankiweb.net/shared/info/2055492159) add-on in Anki
    (Tools → Add-ons → Get Add-ons, code `2055492159`) and keep Anki open.
-2. In Minecraft, press **K** (change it in AnkiCraft's settings, or under Controls → AnkiCraft)
-   to open the review screen, pick a deck, and review:
+2. In Minecraft, press **K** (change it under Controls → AnkiCraft) to open the review screen,
+   pick a deck, and review:
 
    | Key | Does |
    |---|---|

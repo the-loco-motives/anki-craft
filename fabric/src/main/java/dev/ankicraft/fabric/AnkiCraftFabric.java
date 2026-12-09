@@ -23,7 +23,6 @@ public final class AnkiCraftFabric implements ClientModInitializer {
                 dispatcher.register(AnkiCraftCommands.<FabricClientCommandSource>tree()));
 
         KeyBindingHelper.registerKeyBinding(AnkiCraftKeys.REVIEW);
-        KeyBindingHelper.registerKeyBinding(AnkiCraftKeys.TOGGLE_HUD);
         ClientTickEvents.END_CLIENT_TICK.register(AnkiCraftClient::tick);
         HudRenderCallback.EVENT.register((graphics, tickDelta) -> AnkiHud.render(graphics));
     }

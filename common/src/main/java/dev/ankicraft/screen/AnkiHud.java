@@ -59,15 +59,6 @@ public final class AnkiHud {
                 }));
     }
 
-    /** Switches the counter on or off (its key), saves that, and says so above the hotbar. */
-    static void toggle(Minecraft minecraft) {
-        AnkiCraft.config().hud = !AnkiCraft.config().hud;
-        AnkiCraft.saveConfig();
-        refreshSoon();
-        Component message = Component.translatable(AnkiCraft.config().hud ? "ankicraft.hud.shown" : "ankicraft.hud.hidden");
-        minecraft.gui.setOverlayMessage(message, false);
-    }
-
     /** Fetches fresh counts on the next tick (after reviewing, or when the settings change). */
     public static void refreshSoon() {
         generation++;
