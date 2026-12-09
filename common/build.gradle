@@ -14,6 +14,13 @@ dependencies {
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
+// The license travels inside every mod jar (common's files are bundled into each loader's jar).
+processResources {
+    from(rootProject.file('LICENSE')) {
+        rename { 'LICENSE_ankicraft' }
+    }
+}
+
 test {
     useJUnitPlatform()
     // ./gradlew :common:test -PliveAnki also runs the read-only checks against a running Anki.

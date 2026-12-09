@@ -1,11 +1,15 @@
 modLoader = "javafml"
 loaderVersion = "[4,)"
 license = "MIT"
+issueTrackerURL = "https://github.com/the-loco-motives/anki-craft/issues"
 
 [[mods]]
 modId = "ankicraft"
 version = "${version}"
 displayName = "AnkiCraft"
+authors = "the-loco-motives"
+displayURL = "https://github.com/the-loco-motives/anki-craft"
+logoFile = "assets/ankicraft/icon.png"
 description = '''
 Review your Anki cards inside Minecraft, through the AnkiConnect add-on.
 '''
