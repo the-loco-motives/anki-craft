@@ -9,7 +9,7 @@ due cards in an in-game screen without alt-tabbing.
 ## 1. Goals and non-goals
 
 **Goals (v1)**
-- Open a review screen with a keybind (default `K`).
+- Open a review screen with a keybind (unbound by default; set in the mod's settings or Controls).
 - Pick a deck, see due counts (new / learning / review).
 - Show the card front, reveal the back, answer with Again / Hard / Good / Easy, with Anki's
   own interval labels on the buttons.
@@ -260,7 +260,7 @@ minutes in the background, toggleable.
 - **Done when** a full deck session can be completed in game and the review log in Anki's
   browser shows the same answers.
 - **Status (2026-12-08):** built on 1.20.1 as one `ReviewScreen` (deck picker and card view are
-  states of the same screen) opened with **K**. Before answering, the session checks that Anki
+  states of the same screen) opened with the review key. Before answering, the session checks that Anki
   still shows the same card, so answering in Anki meanwhile can't misplace an answer. 56 tests
   pass; the in-game check is done by hand.
 
@@ -302,7 +302,8 @@ minutes in the background, toggleable.
   `getNumCardsReviewedToday`), refreshes every two minutes and after each review, and hides
   with F1/F3 or when Anki can't be reached. Undo (button in the corner, or Ctrl+Z) takes back
   answers given in the current session through `guiUndo`. The answer buttons shrink to fit
-  narrow screens.
+  narrow screens. Defaults: the due counter is off and the review key is unbound, so the mod
+  adds nothing to the HUD and takes no key until the player asks.
 
 ### M4.5 – Port and release
 - Port M1–M4 to the `1.21.1` and `26.3` branches (one PR per branch, version-suffixed names).
