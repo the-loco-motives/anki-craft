@@ -1,6 +1,7 @@
 package dev.ankicraft.config;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
@@ -62,7 +63,7 @@ class AnkiCraftConfigTest {
 
         assertEquals("", config.defaultDeck);
         assertTrue(config.pauseGame);
-        assertTrue(config.hud);
+        assertFalse(config.hud, "the due counter is off unless switched on");
         assertEquals(5000, config.timeoutMs, "over a minute is out of range");
     }
 
