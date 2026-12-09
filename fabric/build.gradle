@@ -26,7 +26,9 @@ configurations {
     }
     compileClasspath.extendsFrom common
     runtimeClasspath.extendsFrom common
-    developmentFabric.extendsFrom common
+    // No developmentFabric here: the Architectury transformer would stamp a placeholder
+    // fabric.mod.json into common's jar, and the dev client would list a second "Generated Mod".
+    // common is grouped into this mod above, and it needs no transforming.
 
     // Files in this configuration are bundled into the final mod jar.
     shadowBundle {
@@ -39,12 +41,15 @@ dependencies {
     modImplementation "net.fabricmc:fabric-loader:${rootProject.fabric_loader_version}"
     modImplementation "net.fabricmc.fabric-api:fabric-api:${rootProject.fabric_api_version}"
 
-    // Mod Menu in the dev client, so the mod shows up in the Mods list. The config screen
-    // (Cloth Config + a Mod Menu button) comes in M4.
+    // Mod Menu: optional for players (it opens the settings screen), and in the dev client.
+    modCompileOnly("com.terraformersmc:modmenu:${rootProject.modmenu_version}") { transitive = false }
     modLocalRuntime("com.terraformersmc:modmenu:${rootProject.modmenu_version}") { transitive = false }
 
     common(project(path: ':common', configuration: 'namedElements')) { transitive = false }
     shadowBundle project(path: ':common', configuration: 'transformProductionFabric')
+    // common's WebP reader: on the dev classpath, and bundled into the jar.
+    implementation "com.twelvemonkeys.imageio:imageio-webp:${rootProject.twelvemonkeys_version}"
+    shadowBundle "com.twelvemonkeys.imageio:imageio-webp:${rootProject.twelvemonkeys_version}"
 }
 
 processResources {
@@ -59,6 +64,11 @@ processResources {
 shadowJar {
     configurations = [project.configurations.shadowBundle]
     archiveClassifier = 'dev-shadow'
+    // The WebP reader moves under our package so it can't clash with another mod's copy. Its
+    // ImageIO service files are left out: ImageDecoder calls the reader directly.
+    relocate 'com.twelvemonkeys', 'dev.ankicraft.shadow.twelvemonkeys'
+    exclude 'META-INF/services/javax.imageio.spi.*'
+    exclude 'META-INF/maven/**'
 }
 
 remapJar {

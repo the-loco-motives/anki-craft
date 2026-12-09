@@ -1,5 +1,6 @@
 package dev.ankicraft.anki.model;
 
+import dev.ankicraft.render.CardHtml;
 import java.util.List;
 
 /**
@@ -29,6 +30,6 @@ public record ReviewCard(
     /** The interval label for an ease, or an empty string when Anki didn't give one. */
     public String intervalFor(int ease) {
         int index = buttons.indexOf(ease);
-        return index >= 0 && index < nextReviews.size() ? nextReviews.get(index) : "";
+        return index >= 0 && index < nextReviews.size() ? CardHtml.stripDirectionMarks(nextReviews.get(index)) : "";
     }
 }

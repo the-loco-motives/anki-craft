@@ -1,5 +1,6 @@
 package dev.ankicraft.anki;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -63,6 +64,16 @@ class AnkiConnectClientTest {
         assertEquals(6, request.get("version").getAsInt());
         assertEquals(3, request.getAsJsonObject("params").get("ease").getAsInt());
         assertFalse(request.has("key"), "no key is sent when none is configured");
+    }
+
+    @Test
+    void retrievesMediaFilesAsBytes() throws Exception {
+        anki.result("retrieveMediaFile", "\"aGk=\""); // "hi"
+        assertArrayEquals("hi".getBytes(), await(client.retrieveMediaFile("cat.jpg")).orElseThrow());
+        assertEquals("cat.jpg", anki.lastRequest().getAsJsonObject("params").get("filename").getAsString());
+
+        anki.result("retrieveMediaFile", "false");
+        assertTrue(await(client.retrieveMediaFile("missing.jpg")).isEmpty());
     }
 
     @Test

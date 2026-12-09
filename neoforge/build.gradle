@@ -7,18 +7,32 @@ architectury {
     neoForge()
 }
 
+// In the dev client, common's classes and resources load as part of this mod, so the mods list
+// shows one AnkiCraft and common runs inside the game (where Minecraft.getInstance() works).
+evaluationDependsOn(':common')
+tasks.withType(net.fabricmc.loom.task.AbstractRunTask).configureEach {
+    dependsOn ':common:classes'
+}
+// The NeoForge setup gives every project a "main" mod group holding this module's own files.
+// common joins that group: a second group would be a second AnkiCraft, and NeoForge would keep
+// only one of the two (possibly the one without common's classes).
+loom {
+    mods {
+        main {
+            sourceSet project(':common').sourceSets.main
+        }
+    }
+}
+
 configurations {
     common {
         canBeResolved = true
         canBeConsumed = false
     }
     compileClasspath.extendsFrom common
-    runtimeClasspath.extendsFrom common
-    // common runs in the dev client as its own (generated) mod. Don't also group common's
-    // source set into this mod with loom.mods: two copies make NeoForge refuse to start, and
-    // dropping this line instead loads common outside the game, where Minecraft.getInstance()
-    // is null.
-    developmentNeoForge.extendsFrom common
+    // common's jar stays off the dev runtime classpath: a copy there would load outside the game
+    // (Minecraft.getInstance() is null there), and listing it in developmentNeoForge would make it
+    // a second, "generated" mod. The loom.mods group above loads common's files instead.
 
     // Files in this configuration are bundled into the final mod jar.
     shadowBundle {
@@ -36,6 +50,11 @@ dependencies {
 
     common(project(path: ':common', configuration: 'namedElements')) { transitive = false }
     shadowBundle project(path: ':common', configuration: 'transformProductionNeoForge')
+    // common's WebP reader: in the dev client (NeoForge needs it as a runtime library to see it),
+    // and bundled into the jar.
+    implementation "com.twelvemonkeys.imageio:imageio-webp:${rootProject.twelvemonkeys_version}"
+    forgeRuntimeLibrary "com.twelvemonkeys.imageio:imageio-webp:${rootProject.twelvemonkeys_version}"
+    shadowBundle "com.twelvemonkeys.imageio:imageio-webp:${rootProject.twelvemonkeys_version}"
 }
 
 processResources {
@@ -50,6 +69,11 @@ processResources {
 shadowJar {
     configurations = [project.configurations.shadowBundle]
     archiveClassifier = 'dev-shadow'
+    // The WebP reader moves under our package so it can't clash with another mod's copy. Its
+    // ImageIO service files are left out: ImageDecoder calls the reader directly.
+    relocate 'com.twelvemonkeys', 'dev.ankicraft.shadow.twelvemonkeys'
+    exclude 'META-INF/services/javax.imageio.spi.*'
+    exclude 'META-INF/maven/**'
 }
 
 remapJar {

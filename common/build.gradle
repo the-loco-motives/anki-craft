@@ -6,9 +6,19 @@ dependencies {
     // Only for Fabric's annotation classes; no Fabric API in common.
     modImplementation "net.fabricmc:fabric-loader:${rootProject.fabric_loader_version}"
 
+    // Reads WebP card images, which the JDK's ImageIO can't. Bundled into each loader jar.
+    implementation "com.twelvemonkeys.imageio:imageio-webp:${rootProject.twelvemonkeys_version}"
+
     testImplementation platform("org.junit:junit-bom:${rootProject.junit_version}")
     testImplementation 'org.junit.jupiter:junit-jupiter'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+// The license travels inside every mod jar (common's files are bundled into each loader's jar).
+processResources {
+    from(rootProject.file('LICENSE')) {
+        rename { 'LICENSE_ankicraft' }
+    }
 }
 
 test {
