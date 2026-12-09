@@ -7,18 +7,30 @@ architectury {
     forge()
 }
 
+// In the dev client, common's classes and resources load as part of this mod, so the mods list
+// shows one AnkiCraft and common runs inside the game (where Minecraft.getInstance() works).
+evaluationDependsOn(':common')
+tasks.withType(net.fabricmc.loom.task.AbstractRunTask).configureEach {
+    dependsOn ':common:classes'
+}
+loom {
+    mods {
+        ankicraft {
+            sourceSet sourceSets.main
+            sourceSet project(':common').sourceSets.main
+        }
+    }
+}
+
 configurations {
     common {
         canBeResolved = true
         canBeConsumed = false
     }
     compileClasspath.extendsFrom common
-    runtimeClasspath.extendsFrom common
-    // common runs in the dev client as its own (generated) mod. Don't also group common's
-    // source set into this mod with loom.mods: two copies make Forge refuse to start, and
-    // dropping this line instead loads common outside the game, where Minecraft.getInstance()
-    // is null.
-    developmentForge.extendsFrom common
+    // common's jar stays off the dev runtime classpath: a copy there would load outside the game
+    // (Minecraft.getInstance() is null there), and listing it in developmentForge would make it
+    // a second, "generated" mod. The loom.mods group above loads common's files instead.
 
     // Files in this configuration are bundled into the final mod jar.
     shadowBundle {

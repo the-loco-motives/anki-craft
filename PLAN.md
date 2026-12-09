@@ -230,6 +230,11 @@ minutes in the background, toggleable.
   the dev client load common from the plain classpath, where `Minecraft.getInstance()` is null;
   `/ankicraft ping` caught that on 26.3 NeoForge. So keep the `development…` line and no
   grouping; common then shows up as a separate "Generated Mod" in the dev client only.
+  *Revised in M2:* that copy on the plain classpath came from `runtimeClasspath.extendsFrom
+  common`, not from the grouping. Forge/NeoForge now group common into the mod with `loom.mods`
+  and keep common's jar off the runtime classpath and out of `development…`, so the dev client
+  lists one AnkiCraft. Fabric keeps the grouping and drops `developmentFabric` (the transformer
+  stamps a placeholder `fabric.mod.json` into every jar listed there).
 
 ### M1 – AnkiConnect client (no UI)
 - `AnkiConnectClient` with `version`, `deckNamesAndIds`, `getDeckStats`, `guiDeckReview`,
