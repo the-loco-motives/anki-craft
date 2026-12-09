@@ -166,4 +166,12 @@ class CardHtmlTest {
         assertEquals(List.of("10m"), text("⁨10⁩m"));
         assertEquals("<10m", CardHtml.stripDirectionMarks("<⁨10⁩m"));
     }
+
+    @Test
+    void detectsAudio() {
+        assertTrue(CardHtml.hasAudio("word [sound:a.mp3]"));
+        assertTrue(CardHtml.hasAudio("<div>[anki:play:q:0]</div>"));
+        assertFalse(CardHtml.hasAudio("<img src=\"a.jpg\"> no sound"));
+        assertFalse(CardHtml.hasAudio(null));
+    }
 }

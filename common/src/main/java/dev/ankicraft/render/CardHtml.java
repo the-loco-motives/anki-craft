@@ -500,6 +500,11 @@ public final class CardHtml {
         return NAMED_COLORS.getOrDefault(v, -1);
     }
 
+    /** Whether the HTML has audio Anki would play: {@code [sound:…]} or {@code [anki:play:…]}. */
+    public static boolean hasAudio(String html) {
+        return html != null && SOUND.matcher(html).find();
+    }
+
     /** Removes invisible direction marks, which the game's font can't draw. */
     public static String stripDirectionMarks(String text) {
         return DIRECTION_MARKS.matcher(text).replaceAll("");

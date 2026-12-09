@@ -142,6 +142,11 @@ public final class AnkiConnectClient implements AnkiClient {
     }
 
     @Override
+    public CompletableFuture<Boolean> guiPlayAudio() {
+        return call("guiPlayAudio", null, AnkiConnectClient::asBoolean);
+    }
+
+    @Override
     public CompletableFuture<Boolean> guiShowAnswer() {
         return call("guiShowAnswer", null, AnkiConnectClient::asBoolean);
     }

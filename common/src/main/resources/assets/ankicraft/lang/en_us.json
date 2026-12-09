@@ -29,5 +29,6 @@
   "ankicraft.screen.card_changed": "Anki moved to another card, so nothing was answered.",
   "ankicraft.screen.finished": "Congratulations! You have finished %s for now.",
   "ankicraft.screen.another_deck": "Choose another deck",
-  "ankicraft.screen.no_pause": "The game keeps running while you review."
+  "ankicraft.screen.no_pause": "The game keeps running while you review.",
+  "ankicraft.screen.replay": "Replay audio (R)"
 }

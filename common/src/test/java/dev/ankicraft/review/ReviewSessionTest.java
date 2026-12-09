@@ -119,6 +119,8 @@ class ReviewSessionTest {
 
         @Override public CompletableFuture<Boolean> guiStartCardTimer() { return reply("guiStartCardTimer", true); }
 
+        @Override public CompletableFuture<Boolean> guiPlayAudio() { return reply("guiPlayAudio", reviewing != null); }
+
         @Override
         public CompletableFuture<Boolean> guiShowAnswer() {
             boolean ok = reviewing != null && !due.get(reviewing).isEmpty();
@@ -202,6 +204,19 @@ class ReviewSessionTest {
         assertEquals(new Finished("Japanese"), session.state());
         assertEquals(List.of("1:3", "2:1"), anki.answers);
         assertTrue(anki.calls.contains("guiStartCardTimer"));
+    }
+
+    @Test
+    void replayAudioOnlyWhileReviewingAndWithoutBlocking() {
+        session.start();
+        session.replayAudio();
+        assertFalse(anki.calls.contains("guiPlayAudio"));
+
+        session.openDeck("Japanese");
+        session.replayAudio();
+        assertTrue(anki.calls.contains("guiPlayAudio"));
+        assertFalse(session.busy());
+        assertFalse(reviewing().answerShown());
     }
 
     @Test
