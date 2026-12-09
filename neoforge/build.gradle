@@ -13,10 +13,12 @@ evaluationDependsOn(':common')
 tasks.withType(net.fabricmc.loom.task.AbstractRunTask).configureEach {
     dependsOn ':common:classes'
 }
+// The NeoForge setup gives every project a "main" mod group holding this module's own files.
+// common joins that group: a second group would be a second AnkiCraft, and NeoForge would keep
+// only one of the two (on 26.3, the one without common's classes).
 loom {
     mods {
-        ankicraft {
-            sourceSet sourceSets.main
+        main {
             sourceSet project(':common').sourceSets.main
         }
     }
