@@ -32,6 +32,7 @@ The mod is client-only: servers don't need it, and you can join servers that don
    |---|---|
    | Space / Enter | Show the answer, then answer **Good** |
    | 1 2 3 4 | Again, Hard, Good, Easy |
+   | R (or the ♪ button) | Play the card's audio again (Anki plays it, on your computer) |
    | ↑ ↓ / mouse wheel | Scroll a long card, or move through the deck list |
    | Esc | Close |
 
