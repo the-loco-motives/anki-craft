@@ -8,6 +8,7 @@
   "ankicraft.error.api_error": "AnkiConnect returned an error: %s",
   "ankicraft.error.bad_response": "Something answered at %s, but it isn't AnkiConnect. Check host and port in config/ankicraft.json.",
   "key.ankicraft.review": "Review Anki cards",
+  "key.ankicraft.toggle_hud": "Toggle due counter",
   "key.categories.ankicraft": "AnkiCraft",
   "ankicraft.screen.title": "AnkiCraft",
   "ankicraft.screen.connecting": "Connecting to Anki…",
@@ -50,5 +51,8 @@
   "ankicraft.settings.timeout": "Timeout (seconds)",
   "ankicraft.settings.test": "Test connection",
   "ankicraft.hud.due": "Anki: %s due · %s today",
-  "ankicraft.hud.done": "Anki: all done · %s today"
+  "ankicraft.hud.done": "Anki: all done · %s today",
+  "ankicraft.settings.hud_key": "Counter key: %s",
+  "ankicraft.hud.shown": "Due counter on",
+  "ankicraft.hud.hidden": "Due counter off"
 }

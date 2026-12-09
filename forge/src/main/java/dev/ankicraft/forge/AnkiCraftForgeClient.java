@@ -34,7 +34,10 @@ final class AnkiCraftForgeClient {
         ModLoadingContext.get().registerExtensionPoint(ConfigScreenHandler.ConfigScreenFactory.class,
                 () -> new ConfigScreenHandler.ConfigScreenFactory((minecraft, parent) -> new SettingsScreen(parent)));
 
-        modBus.addListener((RegisterKeyMappingsEvent event) -> event.register(AnkiCraftKeys.REVIEW));
+        modBus.addListener((RegisterKeyMappingsEvent event) -> {
+            event.register(AnkiCraftKeys.REVIEW);
+            event.register(AnkiCraftKeys.TOGGLE_HUD);
+        });
         modBus.addListener((RegisterGuiOverlaysEvent event) -> event.registerAboveAll("due_counter",
                 (gui, graphics, partialTick, screenWidth, screenHeight) -> AnkiHud.render(graphics)));
         MinecraftForge.EVENT_BUS.addListener((TickEvent.ClientTickEvent event) -> {

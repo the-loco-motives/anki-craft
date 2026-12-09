@@ -23,8 +23,8 @@ import net.minecraft.util.FormattedCharSequence;
 import org.lwjgl.glfw.GLFW;
 
 /**
- * The mod's settings, opened from Mod Menu (Fabric) or the mods list (Forge/NeoForge). The review
- * key is saved with the game's key bindings as soon as it changes; everything else is saved to
+ * The mod's settings, opened from Mod Menu (Fabric) or the mods list (Forge/NeoForge). The keys
+ * are saved with the game's key bindings as soon as they change; everything else is saved to
  * {@code config/ankicraft.json} when the screen closes (Done or Escape).
  */
 public final class SettingsScreen extends Screen {
@@ -50,10 +50,12 @@ public final class SettingsScreen extends Screen {
     private Component status = Component.empty();
     private int statusColor = 0xAAAAAA;
 
-    private Button keyButton;
-    private Button resetButton;
-    /** True after the key button is clicked, until the next key or mouse button press. */
-    private boolean listening;
+    /** A key's button (showing its binding) and its Reset button. */
+    private record KeyRow(KeyMapping mapping, String labelKey, Button key, Button reset) {}
+
+    private final List<KeyRow> keys = new ArrayList<>();
+    /** The key whose button was clicked, until the next key or mouse button press; else null. */
+    private KeyMapping listening;
 
     public SettingsScreen(Screen parent) {
         super(Component.translatable("ankicraft.settings.title"));
@@ -76,34 +78,30 @@ public final class SettingsScreen extends Screen {
         return width / 2 + GAP / 2;
     }
 
-    // Rows, from the top: the key and default deck, the two switches, the address and API key
+    // Rows, from the top: the two keys, the two switches, the default deck, the address and API key
     // (labelled above), the timeout and the connection test (labelled above), then a status line.
-    private static final int ROW_KEY = 32;
+    private static final int ROW_KEYS = 32;
     private static final int ROW_SWITCHES = 56;
-    private static final int ROW_ADDRESS = 94;
-    private static final int ROW_TIMEOUT = 132;
-    private static final int ROW_STATUS = 160;
+    private static final int ROW_DECK = 80;
+    private static final int ROW_ADDRESS = 118;
+    private static final int ROW_TIMEOUT = 156;
+    private static final int ROW_STATUS = 184;
 
     @Override
     protected void init() {
         int left = leftColumn();
         int right = rightColumn();
 
-        keyButton = addRenderableWidget(Button.builder(Component.empty(), b -> {
-                    listening = true;
-                    refreshKey();
-                })
-                .bounds(left, ROW_KEY, KEY_BUTTON_WIDTH, 20).build());
-        resetButton = addRenderableWidget(Button.builder(Component.translatable("controls.reset"),
-                        b -> bind(AnkiCraftKeys.REVIEW.getDefaultKey()))
-                .bounds(left + KEY_BUTTON_WIDTH + 5, ROW_KEY, COLUMN - KEY_BUTTON_WIDTH - 5, 20).build());
-        refreshKey();
+        keys.clear();
+        keyRow(AnkiCraftKeys.REVIEW, "ankicraft.settings.key", left);
+        keyRow(AnkiCraftKeys.TOGGLE_HUD, "ankicraft.settings.hud_key", right);
+        refreshKeys();
 
         addRenderableWidget(CycleButton.<String>builder(this::deckName)
                 .withValues(deckChoices())
                 .withInitialValue(defaultDeck)
                 .withTooltip(value -> Tooltip.create(Component.translatable("ankicraft.settings.deck.tooltip")))
-                .create(right, ROW_KEY, COLUMN, 20, Component.translatable("ankicraft.settings.deck"),
+                .create(left, ROW_DECK, COLUMN * 2 + GAP, 20, Component.translatable("ankicraft.settings.deck"),
                         (button, value) -> defaultDeck = value));
 
         addRenderableWidget(CycleButton.onOffBuilder(pauseGame)
@@ -147,6 +145,20 @@ public final class SettingsScreen extends Screen {
         }
     }
 
+    private void keyRow(KeyMapping mapping, String labelKey, int x) {
+        Button key = addRenderableWidget(Button.builder(Component.empty(), b -> {
+                    listening = mapping;
+                    refreshKeys();
+                })
+                .bounds(x, ROW_KEYS, KEY_BUTTON_WIDTH, 20).build());
+        Button reset = addRenderableWidget(Button.builder(Component.translatable("controls.reset"), b -> {
+                    listening = mapping;
+                    bind(mapping.getDefaultKey());
+                })
+                .bounds(x + KEY_BUTTON_WIDTH + 5, ROW_KEYS, COLUMN - KEY_BUTTON_WIDTH - 5, 20).build());
+        keys.add(new KeyRow(mapping, labelKey, key, reset));
+    }
+
     private EditBox box(int x, int y, int boxWidth, String labelKey, String value, int maxLength) {
         EditBox box = new EditBox(font, x + 1, y + 1, boxWidth - 2, 18, Component.translatable(labelKey));
         box.setMaxLength(maxLength);
@@ -172,11 +184,11 @@ public final class SettingsScreen extends Screen {
         g.drawString(font, Component.translatable(key), x, rowY - font.lineHeight - 2, 0xA0A0A0);
     }
 
-    // ---- the review key ----
+    // ---- keys ----
 
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        if (listening) {
+        if (listening != null) {
             // Escape clears the binding, as in the game's own Controls screen.
             bind(keyCode == GLFW.GLFW_KEY_ESCAPE ? InputConstants.UNKNOWN : InputConstants.getKey(keyCode, scanCode));
             return true;
@@ -186,7 +198,7 @@ public final class SettingsScreen extends Screen {
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (listening) {
+        if (listening != null) {
             bind(InputConstants.Type.MOUSE.getOrCreate(button));
             return true;
         }
@@ -194,35 +206,38 @@ public final class SettingsScreen extends Screen {
     }
 
     private void bind(InputConstants.Key key) {
-        listening = false;
-        minecraft.options.setKey(AnkiCraftKeys.REVIEW, key); // also saves options.txt
+        KeyMapping mapping = listening;
+        listening = null;
+        minecraft.options.setKey(mapping, key); // also saves options.txt
         KeyMapping.resetMapping();
-        refreshKey();
+        refreshKeys();
     }
 
-    private void refreshKey() {
-        KeyMapping review = AnkiCraftKeys.REVIEW;
-        resetButton.active = !review.isDefault();
+    private void refreshKeys() {
+        for (KeyRow row : keys) {
+            KeyMapping mapping = row.mapping();
+            row.reset().active = !mapping.isDefault();
 
-        List<Component> clashes = new ArrayList<>();
-        if (!review.isUnbound()) {
-            for (KeyMapping other : minecraft.options.keyMappings) {
-                if (other != review && review.same(other)) {
-                    clashes.add(Component.translatable(other.getName()));
+            List<Component> clashes = new ArrayList<>();
+            if (!mapping.isUnbound()) {
+                for (KeyMapping other : minecraft.options.keyMappings) {
+                    if (other != mapping && mapping.same(other)) {
+                        clashes.add(Component.translatable(other.getName()));
+                    }
                 }
             }
-        }
 
-        MutableComponent key = review.getTranslatedKeyMessage().copy();
-        if (listening) {
-            key = Component.literal("> ").append(key.withStyle(ChatFormatting.WHITE, ChatFormatting.UNDERLINE))
-                    .append(" <").withStyle(ChatFormatting.YELLOW);
-        } else if (!clashes.isEmpty()) {
-            key = key.withStyle(ChatFormatting.RED);
+            MutableComponent key = mapping.getTranslatedKeyMessage().copy();
+            if (listening == mapping) {
+                key = Component.literal("> ").append(key.withStyle(ChatFormatting.WHITE, ChatFormatting.UNDERLINE))
+                        .append(" <").withStyle(ChatFormatting.YELLOW);
+            } else if (!clashes.isEmpty()) {
+                key = key.withStyle(ChatFormatting.RED);
+            }
+            row.key().setMessage(Component.translatable(row.labelKey(), key));
+            row.key().setTooltip(clashes.isEmpty() ? null : Tooltip.create(Component.translatable(
+                    "ankicraft.settings.clash", ComponentUtils.formatList(clashes, Component.literal(", ")))));
         }
-        keyButton.setMessage(Component.translatable("ankicraft.settings.key", key));
-        keyButton.setTooltip(clashes.isEmpty() ? null : Tooltip.create(Component.translatable(
-                "ankicraft.settings.clash", ComponentUtils.formatList(clashes, Component.literal(", ")))));
     }
 
     // ---- default deck ----
