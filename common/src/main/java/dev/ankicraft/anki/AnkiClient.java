@@ -56,8 +56,6 @@ public interface AnkiClient {
      */
     CompletableFuture<Boolean> guiUndo();
 
-    /** How many cards were reviewed today, in Anki or anywhere else. Read-only. */
-    CompletableFuture<Integer> numCardsReviewedToday();
 
     /** A file from Anki's media folder, or empty when there is no such file. Read-only. */
     CompletableFuture<Optional<byte[]>> retrieveMediaFile(String filename);

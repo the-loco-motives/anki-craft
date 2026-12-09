@@ -80,24 +80,14 @@ public final class ReviewSession {
 
     /** Checks the connection and lists the decks. Also "pick another deck" after finishing one. */
     public void start() {
-        startWith("");
-    }
-
-    /**
-     * Like {@link #start}, but goes straight into {@code deck} when Anki has a deck by that name
-     * (the player's default deck). Otherwise, or when {@code deck} is empty, it lists the decks.
-     */
-    public void startWith(String deck) {
         if (busy || closed) {
             return;
         }
         set(new Connecting());
         run(client.checkVersion()
                 .thenCompose(version -> client.deckNamesAndIds())
-                .thenCompose(decks -> !deck.isEmpty() && decks.containsKey(deck) ? review(deck)
-                        : client.deckStats(decks.keySet())
-                                .thenApply(stats -> new ChoosingDeck(DeckEntry.tree(stats), lastDeck))),
-                () -> startWith(deck));
+                .thenCompose(decks -> client.deckStats(decks.keySet()))
+                .thenApply(stats -> new ChoosingDeck(DeckEntry.tree(stats), lastDeck)), this::start);
     }
 
     /** Opens a deck in Anki's reviewer and shows its first card. */

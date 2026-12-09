@@ -36,19 +36,12 @@
   "ankicraft.screen.undo": "Undo",
   "ankicraft.screen.undo_hint": "Take back the last answer (Ctrl+Z)",
   "ankicraft.settings.key": "Review key: %s",
-  "ankicraft.settings.deck": "Default deck",
-  "ankicraft.settings.deck.ask": "Choose each time",
-  "ankicraft.settings.deck.tooltip": "The deck the review key opens straight away, skipping the deck list.",
   "ankicraft.settings.pause": "Pause the game",
   "ankicraft.settings.pause.tooltip": "Whether reviewing pauses a singleplayer game. Multiplayer games never pause.",
-  "ankicraft.settings.hud": "Due counter",
-  "ankicraft.settings.hud.tooltip": "Shows how many cards are due in the top-left corner while you play.",
   "ankicraft.settings.address": "AnkiConnect address",
   "ankicraft.settings.host": "Host",
   "ankicraft.settings.port": "Port",
   "ankicraft.settings.api_key": "API key (if set in AnkiConnect)",
   "ankicraft.settings.timeout": "Timeout (seconds)",
-  "ankicraft.settings.test": "Test connection",
-  "ankicraft.hud.due": "Anki: %s due · %s today",
-  "ankicraft.hud.done": "Anki: all done · %s today"
+  "ankicraft.settings.test": "Test connection"
 }
