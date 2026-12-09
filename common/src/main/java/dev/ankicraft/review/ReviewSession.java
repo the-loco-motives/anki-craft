@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 
 /**
@@ -50,6 +51,8 @@ public final class ReviewSession {
     private Runnable retry;
     private boolean busy;
     private boolean closed;
+    /** Answers given in this session that Anki can still undo. Updated on HTTP threads too. */
+    private final AtomicInteger undoable = new AtomicInteger();
 
     /**
      * @param lastDeck     the deck to highlight in the picker (may be empty)
@@ -77,14 +80,24 @@ public final class ReviewSession {
 
     /** Checks the connection and lists the decks. Also "pick another deck" after finishing one. */
     public void start() {
+        startWith("");
+    }
+
+    /**
+     * Like {@link #start}, but goes straight into {@code deck} when Anki has a deck by that name
+     * (the player's default deck). Otherwise, or when {@code deck} is empty, it lists the decks.
+     */
+    public void startWith(String deck) {
         if (busy || closed) {
             return;
         }
         set(new Connecting());
         run(client.checkVersion()
                 .thenCompose(version -> client.deckNamesAndIds())
-                .thenCompose(decks -> client.deckStats(decks.keySet()))
-                .thenApply(stats -> new ChoosingDeck(DeckEntry.tree(stats), lastDeck)), this::start);
+                .thenCompose(decks -> !deck.isEmpty() && decks.containsKey(deck) ? review(deck)
+                        : client.deckStats(decks.keySet())
+                                .thenApply(stats -> new ChoosingDeck(DeckEntry.tree(stats), lastDeck))),
+                () -> startWith(deck));
     }
 
     /** Opens a deck in Anki's reviewer and shows its first card. */
@@ -95,12 +108,16 @@ public final class ReviewSession {
         lastDeck = deck;
         rememberDeck.accept(deck);
         set(new Connecting());
-        run(client.guiDeckReview(deck).thenCompose(opened -> {
+        run(review(deck), () -> openDeck(deck));
+    }
+
+    private CompletableFuture<State> review(String deck) {
+        return client.guiDeckReview(deck).thenCompose(opened -> {
             if (!opened) {
                 throw new AnkiException(Kind.API_ERROR, "Anki couldn't open the deck \"" + deck + "\"");
             }
             return nextCard(deck, false);
-        }), () -> openDeck(deck));
+        });
     }
 
     /** Reveals the answer, in Anki too so its reviewer stays in step. */
@@ -133,6 +150,7 @@ public final class ReviewSession {
                 if (!answered) {
                     throw new AnkiException(Kind.API_ERROR, "Anki didn't accept the answer");
                 }
+                undoable.incrementAndGet();
                 return nextCard(deck, false);
             });
         }), () -> reload(deck));
@@ -146,6 +164,26 @@ public final class ReviewSession {
         if (!closed && state instanceof Reviewing) {
             client.guiPlayAudio();
         }
+    }
+
+    /** Whether {@link #undo} would do something: a card was answered here, and nothing is in flight. */
+    public boolean canUndo() {
+        return !busy && !closed && undoable.get() > 0 && (state instanceof Reviewing || state instanceof Finished);
+    }
+
+    /** Takes back the last answer given in this session; Anki shows that card again. */
+    public void undo() {
+        if (!canUndo()) {
+            return;
+        }
+        String deck = state instanceof Reviewing r ? r.deck() : ((Finished) state).deck();
+        undoable.decrementAndGet();
+        run(client.guiUndo().thenCompose(undone -> {
+            if (!undone) {
+                throw new AnkiException(Kind.API_ERROR, "Anki had nothing to undo");
+            }
+            return nextCard(deck, false);
+        }), () -> reload(deck));
     }
 
     /** Tries the last failed step again. */

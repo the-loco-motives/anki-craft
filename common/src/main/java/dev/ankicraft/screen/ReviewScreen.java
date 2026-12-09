@@ -67,7 +67,7 @@ public final class ReviewScreen extends Screen {
         ReviewSession session = new ReviewSession(AnkiCraft.client(), minecraft::execute,
                 AnkiCraft.config().lastDeck, AnkiCraft::rememberDeck);
         minecraft.setScreen(new ReviewScreen(session));
-        session.start();
+        session.startWith(AnkiCraft.config().defaultDeck);
     }
 
     // ---- layout ----
@@ -129,9 +129,28 @@ public final class ReviewScreen extends Screen {
         } else {
             buttons.add(closeButton());
         }
-        // Centre the row of buttons.
+        // Undo sits in the top-left corner, away from the answer buttons.
+        if (session.canUndo()) {
+            addRenderableWidget(Button.builder(Component.translatable("ankicraft.screen.undo"), b -> session.undo())
+                    .bounds(4, 4, 50, 20).tooltip(Tooltip.create(Component.translatable("ankicraft.screen.undo_hint")))
+                    .build());
+        }
+        // Centre the row of buttons, narrowing the wide ones if the screen is too narrow for them
+        // (a large GUI scale on a small window).
         int gap = 4;
         int total = buttons.stream().mapToInt(Button::getWidth).sum() + gap * (buttons.size() - 1);
+        int room = width - 8;
+        if (total > room) {
+            int fixed = buttons.stream().mapToInt(Button::getWidth).filter(w -> w <= 40).sum()
+                    + gap * (buttons.size() - 1);
+            int flexible = total - fixed;
+            for (Button b : buttons) {
+                if (b.getWidth() > 40) {
+                    b.setWidth(Math.max(40, b.getWidth() * (room - fixed) / flexible));
+                }
+            }
+            total = buttons.stream().mapToInt(Button::getWidth).sum() + gap * (buttons.size() - 1);
+        }
         int x = (width - total) / 2;
         for (Button b : buttons) {
             b.setPosition(x, buttonY());
@@ -220,11 +239,12 @@ public final class ReviewScreen extends Screen {
     public void removed() {
         session.close();
         images.close();
+        AnkiHud.refreshSoon(); // the counts have probably changed
     }
 
     @Override
     public boolean isPauseScreen() {
-        return true;
+        return AnkiCraft.config().pauseGame;
     }
 
     // ---- drawing ----
@@ -273,9 +293,11 @@ public final class ReviewScreen extends Screen {
         super.render(g, mouseX, mouseY, partialTick);
     }
 
+    /** Whether the game is actually paused behind the screen (never in multiplayer). */
     private boolean pausesGame() {
         Minecraft mc = Minecraft.getInstance();
-        return mc.level == null || mc.hasSingleplayerServer() && !mc.getSingleplayerServer().isPublished();
+        return mc.level == null
+                || isPauseScreen() && mc.hasSingleplayerServer() && !mc.getSingleplayerServer().isPublished();
     }
 
     private void renderCard(GuiGraphics g, Reviewing r) {
@@ -446,6 +468,10 @@ public final class ReviewScreen extends Screen {
 
     @Override
     public boolean keyPressed(int key, int scanCode, int modifiers) {
+        if (key == GLFW.GLFW_KEY_Z && hasControlDown() && !hasShiftDown() && !hasAltDown()) {
+            session.undo();
+            return true;
+        }
         if (key != GLFW.GLFW_KEY_ESCAPE && handleKey(key)) {
             return true;
         }

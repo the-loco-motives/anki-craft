@@ -67,6 +67,17 @@ class AnkiConnectClientTest {
     }
 
     @Test
+    void undoesAndCountsReviewsToday() throws Exception {
+        anki.result("guiUndo", "true");
+        assertTrue(await(client.guiUndo()));
+        assertEquals("guiUndo", anki.lastRequest().get("action").getAsString());
+
+        anki.result("getNumCardsReviewedToday", "42");
+        assertEquals(42, await(client.numCardsReviewedToday()));
+        assertEquals("getNumCardsReviewedToday", anki.lastRequest().get("action").getAsString());
+    }
+
+    @Test
     void retrievesMediaFilesAsBytes() throws Exception {
         anki.result("retrieveMediaFile", "\"aGk=\""); // "hi"
         assertArrayEquals("hi".getBytes(), await(client.retrieveMediaFile("cat.jpg")).orElseThrow());
