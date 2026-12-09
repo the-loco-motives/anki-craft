@@ -31,8 +31,11 @@ public final class AnkiCraftConfig {
     public int timeoutMs = DEFAULT_TIMEOUT_MS;
     /** The deck opened last time, highlighted in the deck picker. */
     public String lastDeck = "";
-    /** Whether the review screen pauses a singleplayer game (multiplayer games never pause). */
-    public boolean pauseGame = true;
+    /**
+     * Whether the review screen pauses a singleplayer game (multiplayer games never pause). Off
+     * until switched on in the settings.
+     */
+    public boolean pauseGame = false;
 
     public Duration timeout() {
         return Duration.ofMillis(timeoutMs);

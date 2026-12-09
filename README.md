@@ -37,7 +37,8 @@ The mod is client-only: servers don't need it, and you can join servers that don
    | Esc | Close |
 
    Answers go straight to Anki's own reviewer, so Anki's scheduler and review log stay in charge.
-   The game pauses in singleplayer; on servers it keeps running.
+   The game keeps running while you review. Pausing in singleplayer can be switched on in the
+   settings; on servers the game never pauses.
 3. `/ankicraft ping` checks the connection if something isn't working.
 
 ## Configuration
