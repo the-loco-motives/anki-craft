@@ -50,6 +50,13 @@ public interface AnkiClient {
     /** Answers the current card: 1 = Again, 2 = Hard, 3 = Good, 4 = Easy. */
     CompletableFuture<Boolean> guiAnswerCard(int ease);
 
+    /**
+     * Undoes Anki's last action, like Edit → Undo; after an answer, the reviewer shows that card
+     * again. True when there was something to undo.
+     */
+    CompletableFuture<Boolean> guiUndo();
+
+
     /** A file from Anki's media folder, or empty when there is no such file. Read-only. */
     CompletableFuture<Optional<byte[]>> retrieveMediaFile(String filename);
 }
