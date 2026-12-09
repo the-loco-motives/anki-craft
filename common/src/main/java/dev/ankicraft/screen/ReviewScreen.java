@@ -1,5 +1,6 @@
 package dev.ankicraft.screen;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import dev.ankicraft.AnkiCraft;
 import dev.ankicraft.anki.model.DeckStats;
 import dev.ankicraft.anki.model.ReviewCard;
@@ -16,14 +17,15 @@ import dev.ankicraft.review.ReviewSession.State;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.util.FormattedCharSequence;
-import org.lwjgl.glfw.GLFW;
 
 /**
  * The review screen: a deck picker, then the card with Anki's answer buttons. It only draws
@@ -64,7 +66,7 @@ public final class ReviewScreen extends Screen {
     public static void open(Minecraft minecraft) {
         ReviewSession session = new ReviewSession(AnkiCraft.client(), minecraft::execute,
                 AnkiCraft.config().lastDeck, AnkiCraft::rememberDeck);
-        minecraft.setScreen(new ReviewScreen(session));
+        minecraft.gui.setScreen(new ReviewScreen(session));
         session.start();
     }
 
@@ -226,8 +228,11 @@ public final class ReviewScreen extends Screen {
     // ---- drawing ----
 
     @Override
-    public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        renderBackground(g);
+    public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+        // Draws the buttons (the game draws the blurred background before this). The card is drawn
+        // on top afterwards; it never overlaps the buttons. Text colours are ARGB: without alpha
+        // the text would be invisible.
+        super.extractRenderState(g, mouseX, mouseY, partialTick);
         int left = left();
         int cw = contentWidth();
         g.fill(left - 8, TOP - 4, left + cw + 8, bottom() + 4, 0xA0000000);
@@ -238,34 +243,33 @@ public final class ReviewScreen extends Screen {
         } else if (state instanceof ChoosingDeck c) {
             renderDecks(g, c, mouseX, mouseY);
         } else if (state instanceof Finished f) {
-            g.drawCenteredString(font, title, width / 2, 10, 0xFFFFFF);
-            centredWrapped(g, Component.translatable("ankicraft.screen.finished", f.deck()), TOP + 20, 0xFFFFFF);
+            g.centeredText(font, title, width / 2, 10, 0xFFFFFFFF);
+            centredWrapped(g, Component.translatable("ankicraft.screen.finished", f.deck()), TOP + 20, 0xFFFFFFFF);
         } else if (state instanceof Failed f) {
-            g.drawCenteredString(font, title, width / 2, 10, 0xFFFFFF);
+            g.centeredText(font, title, width / 2, 10, 0xFFFFFFFF);
             MutableComponent message = AnkiCraftCommands.describe(f.error(), AnkiCraft.client().address());
-            centredWrapped(g, message, TOP + 20, 0xFF7777);
+            centredWrapped(g, message, TOP + 20, 0xFFFF7777);
         } else if (state instanceof Connecting) {
-            g.drawCenteredString(font, title, width / 2, 10, 0xFFFFFF);
-            g.drawCenteredString(font, Component.translatable("ankicraft.screen.connecting"), width / 2,
-                    TOP + 20, 0xAAAAAA);
+            g.centeredText(font, title, width / 2, 10, 0xFFFFFFFF);
+            g.centeredText(font, Component.translatable("ankicraft.screen.connecting"), width / 2,
+                    TOP + 20, 0xFFAAAAAA);
         }
 
         Component notice = null;
-        int noticeColor = 0xAAAAAA;
+        int noticeColor = 0xFFAAAAAA;
         if (busyTicks > 6 && !(state instanceof Connecting)) {
             notice = Component.translatable("ankicraft.screen.waiting");
         } else if (state instanceof Reviewing r && r.cardChanged()) {
             notice = Component.translatable("ankicraft.screen.card_changed");
-            noticeColor = 0xFFDD55;
+            noticeColor = 0xFFFFDD55;
         }
         if (notice != null) {
-            g.drawCenteredString(font, notice, width / 2, bottom() + 8, noticeColor);
+            g.centeredText(font, notice, width / 2, bottom() + 8, noticeColor);
         }
         if (!pausesGame()) {
-            g.drawCenteredString(font, Component.translatable("ankicraft.screen.no_pause"), width / 2,
-                    height - 10, MUTED_COLOR);
+            g.centeredText(font, Component.translatable("ankicraft.screen.no_pause"), width / 2,
+                    height - 10, 0xFF000000 | MUTED_COLOR);
         }
-        super.render(g, mouseX, mouseY, partialTick);
     }
 
     private boolean pausesGame() {
@@ -273,15 +277,15 @@ public final class ReviewScreen extends Screen {
         return mc.level == null || mc.hasSingleplayerServer() && !mc.getSingleplayerServer().isPublished();
     }
 
-    private void renderCard(GuiGraphics g, Reviewing r) {
-        g.drawCenteredString(font, Component.literal(r.deck()), width / 2, 8, 0xFFFFFF);
+    private void renderCard(GuiGraphicsExtractor g, Reviewing r) {
+        g.centeredText(font, Component.literal(r.deck()), width / 2, 8, 0xFFFFFFFF);
         DeckStats counts = r.counts();
         if (counts != null) {
             MutableComponent line = Component.empty()
                     .append(count(counts.newCount(), NEW_COLOR)).append("  ")
                     .append(count(counts.learnCount(), LEARN_COLOR)).append("  ")
                     .append(count(counts.reviewCount(), REVIEW_COLOR));
-            g.drawCenteredString(font, line, width / 2, 20, 0xFFFFFF);
+            g.centeredText(font, line, width / 2, 20, 0xFFFFFFFF);
         }
 
         int left = left();
@@ -296,13 +300,13 @@ public final class ReviewScreen extends Screen {
                 if (row.image() != null) {
                     CardImages.Texture t = row.image();
                     int ih = rowH - 4;
-                    g.blit(t.id(), (width - row.imageWidth()) / 2, y + 2, row.imageWidth(), ih, 0, 0,
-                            t.width(), t.height(), t.width(), t.height());
+                    int x0 = (width - row.imageWidth()) / 2;
+                    g.blit(t.id(), x0, y + 2, x0 + row.imageWidth(), y + 2 + ih, 0f, 1f, 0f, 1f);
                 } else if (row.separator()) {
                     g.fill(left, y + rowH / 2 - 1, left + cw, y + rowH / 2, 0x60FFFFFF);
                 } else {
                     int w = font.width(row.text());
-                    g.drawString(font, row.text(), (width - w) / 2, y, 0xFFFFFF, true);
+                    g.text(font, row.text(), (width - w) / 2, y, 0xFFFFFFFF, true);
                 }
             }
             y += rowH;
@@ -322,8 +326,8 @@ public final class ReviewScreen extends Screen {
         return Component.literal(String.valueOf(value)).withStyle(s -> s.withColor(value == 0 ? MUTED_COLOR : color));
     }
 
-    private void renderDecks(GuiGraphics g, ChoosingDeck c, int mouseX, int mouseY) {
-        g.drawCenteredString(font, Component.translatable("ankicraft.screen.choose_deck"), width / 2, 10, 0xFFFFFF);
+    private void renderDecks(GuiGraphicsExtractor g, ChoosingDeck c, int mouseX, int mouseY) {
+        g.centeredText(font, Component.translatable("ankicraft.screen.choose_deck"), width / 2, 10, 0xFFFFFFFF);
         int left = left();
         int right = left + contentWidth();
         drawRight(g, Component.translatable("ankicraft.screen.column.new"), right - COUNT_COLUMN * 2, 24, NEW_COLOR);
@@ -332,7 +336,7 @@ public final class ReviewScreen extends Screen {
 
         List<DeckEntry> decks = c.decks();
         if (decks.isEmpty()) {
-            g.drawCenteredString(font, Component.translatable("ankicraft.screen.no_decks"), width / 2, TOP + 20, 0xAAAAAA);
+            g.centeredText(font, Component.translatable("ankicraft.screen.no_decks"), width / 2, TOP + 20, 0xFFAAAAAA);
             return;
         }
         int hovered = deckAt(mouseX, mouseY);
@@ -347,11 +351,11 @@ public final class ReviewScreen extends Screen {
             int nameX = left + deck.depth() * 10;
             int nameWidth = right - COUNT_COLUMN * 3 - nameX - 4;
             String name = font.plainSubstrByWidth(deck.shortName(), nameWidth);
-            g.drawString(font, name, nameX, y + 2, deck.fullName().equals(c.lastDeck()) ? 0xFFFF88 : 0xFFFFFF, true);
+            g.text(font, name, nameX, y + 2, deck.fullName().equals(c.lastDeck()) ? 0xFFFFFF88 : 0xFFFFFFFF, true);
             DeckStats s = deck.stats();
-            drawRight(g, count(s.newCount(), NEW_COLOR), right - COUNT_COLUMN * 2, y + 2, 0xFFFFFF);
-            drawRight(g, count(s.learnCount(), LEARN_COLOR), right - COUNT_COLUMN, y + 2, 0xFFFFFF);
-            drawRight(g, count(s.reviewCount(), REVIEW_COLOR), right, y + 2, 0xFFFFFF);
+            drawRight(g, count(s.newCount(), NEW_COLOR), right - COUNT_COLUMN * 2, y + 2, 0xFFFFFFFF);
+            drawRight(g, count(s.learnCount(), LEARN_COLOR), right - COUNT_COLUMN, y + 2, 0xFFFFFFFF);
+            drawRight(g, count(s.reviewCount(), REVIEW_COLOR), right, y + 2, 0xFFFFFFFF);
         }
         if (decks.size() > visible) {
             int view = visible * DECK_ROW;
@@ -361,13 +365,13 @@ public final class ReviewScreen extends Screen {
         }
     }
 
-    private void drawRight(GuiGraphics g, Component text, int right, int y, int color) {
-        g.drawString(font, text, right - font.width(text), y, color, true);
+    private void drawRight(GuiGraphicsExtractor g, Component text, int right, int y, int color) {
+        g.text(font, text, right - font.width(text), y, 0xFF000000 | color, true);
     }
 
-    private void centredWrapped(GuiGraphics g, Component text, int y, int color) {
+    private void centredWrapped(GuiGraphicsExtractor g, Component text, int y, int color) {
         for (FormattedCharSequence line : font.split(text, contentWidth())) {
-            g.drawCenteredString(font, line, width / 2, y, color);
+            g.centeredText(font, line, width / 2, y, 0xFF000000 | color);
             y += rowHeight();
         }
     }
@@ -409,7 +413,7 @@ public final class ReviewScreen extends Screen {
     // ---- input ----
 
     @Override
-    public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double delta) {
         State state = session.state();
         if (state instanceof Reviewing) {
             scroll -= (int) (delta * rowHeight() * 3);
@@ -422,16 +426,16 @@ public final class ReviewScreen extends Screen {
                     Math.max(0, c.decks().size() - visible)));
             return true;
         }
-        return super.mouseScrolled(mouseX, mouseY, delta);
+        return super.mouseScrolled(mouseX, mouseY, scrollX, delta);
     }
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (super.mouseClicked(mouseX, mouseY, button)) {
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        if (super.mouseClicked(event, doubleClick)) {
             return true;
         }
-        int index = deckAt(mouseX, mouseY);
-        if (button == 0 && index >= 0 && session.state() instanceof ChoosingDeck c) {
+        int index = deckAt(event.x(), event.y());
+        if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && index >= 0 && session.state() instanceof ChoosingDeck c) {
             selected = index;
             session.openDeck(c.decks().get(index).fullName());
             return true;
@@ -440,15 +444,15 @@ public final class ReviewScreen extends Screen {
     }
 
     @Override
-    public boolean keyPressed(int key, int scanCode, int modifiers) {
-        if (key != GLFW.GLFW_KEY_ESCAPE && handleKey(key)) {
+    public boolean keyPressed(KeyEvent event) {
+        if (event.key() != InputConstants.KEY_ESCAPE && handleKey(event.key())) {
             return true;
         }
-        return super.keyPressed(key, scanCode, modifiers);
+        return super.keyPressed(event);
     }
 
     private boolean handleKey(int key) {
-        boolean confirm = key == GLFW.GLFW_KEY_SPACE || key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER;
+        boolean confirm = key == InputConstants.KEY_SPACE || key == InputConstants.KEY_RETURN || key == InputConstants.KEY_NUMPADENTER;
         State state = session.state();
         if (state instanceof Reviewing r) {
             if (confirm) {
@@ -459,15 +463,15 @@ public final class ReviewScreen extends Screen {
                 }
                 return true;
             }
-            if (key == GLFW.GLFW_KEY_R) {
+            if (key == InputConstants.KEY_R) {
                 session.replayAudio();
                 return true;
             }
             int ease = switch (key) {
-                case GLFW.GLFW_KEY_1, GLFW.GLFW_KEY_KP_1 -> 1;
-                case GLFW.GLFW_KEY_2, GLFW.GLFW_KEY_KP_2 -> 2;
-                case GLFW.GLFW_KEY_3, GLFW.GLFW_KEY_KP_3 -> 3;
-                case GLFW.GLFW_KEY_4, GLFW.GLFW_KEY_KP_4 -> 4;
+                case InputConstants.KEY_1, InputConstants.KEY_NUMPAD1 -> 1;
+                case InputConstants.KEY_2, InputConstants.KEY_NUMPAD2 -> 2;
+                case InputConstants.KEY_3, InputConstants.KEY_NUMPAD3 -> 3;
+                case InputConstants.KEY_4, InputConstants.KEY_NUMPAD4 -> 4;
                 default -> 0;
             };
             if (ease > 0) {
@@ -475,10 +479,10 @@ public final class ReviewScreen extends Screen {
                 return true;
             }
             int step = switch (key) {
-                case GLFW.GLFW_KEY_UP -> -rowHeight() * 2;
-                case GLFW.GLFW_KEY_DOWN -> rowHeight() * 2;
-                case GLFW.GLFW_KEY_PAGE_UP -> -(bottom() - TOP - rowHeight());
-                case GLFW.GLFW_KEY_PAGE_DOWN -> bottom() - TOP - rowHeight();
+                case InputConstants.KEY_UP -> -rowHeight() * 2;
+                case InputConstants.KEY_DOWN -> rowHeight() * 2;
+                case InputConstants.KEY_PAGEUP -> -(bottom() - TOP - rowHeight());
+                case InputConstants.KEY_PAGEDOWN -> bottom() - TOP - rowHeight();
                 default -> 0;
             };
             if (step != 0) {
@@ -490,12 +494,12 @@ public final class ReviewScreen extends Screen {
         }
         if (state instanceof ChoosingDeck c && !c.decks().isEmpty()) {
             int move = switch (key) {
-                case GLFW.GLFW_KEY_UP -> -1;
-                case GLFW.GLFW_KEY_DOWN -> 1;
-                case GLFW.GLFW_KEY_PAGE_UP -> -visibleDeckRows();
-                case GLFW.GLFW_KEY_PAGE_DOWN -> visibleDeckRows();
-                case GLFW.GLFW_KEY_HOME -> -c.decks().size();
-                case GLFW.GLFW_KEY_END -> c.decks().size();
+                case InputConstants.KEY_UP -> -1;
+                case InputConstants.KEY_DOWN -> 1;
+                case InputConstants.KEY_PAGEUP -> -visibleDeckRows();
+                case InputConstants.KEY_PAGEDOWN -> visibleDeckRows();
+                case InputConstants.KEY_HOME -> -c.decks().size();
+                case InputConstants.KEY_END -> c.decks().size();
                 default -> 0;
             };
             if (move != 0) {

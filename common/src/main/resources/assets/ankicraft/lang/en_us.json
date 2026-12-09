@@ -8,7 +8,7 @@
   "ankicraft.error.api_error": "AnkiConnect returned an error: %s",
   "ankicraft.error.bad_response": "Something answered at %s, but it isn't AnkiConnect. Check host and port in config/ankicraft.json.",
   "key.ankicraft.review": "Review Anki cards",
-  "key.categories.ankicraft": "AnkiCraft",
+  "key.category.ankicraft.main": "AnkiCraft",
   "ankicraft.screen.title": "AnkiCraft",
   "ankicraft.screen.connecting": "Connecting to Anki…",
   "ankicraft.screen.waiting": "Waiting for Anki…",

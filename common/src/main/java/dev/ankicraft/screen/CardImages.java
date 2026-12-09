@@ -11,7 +11,9 @@ import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.DynamicTexture;
-import net.minecraft.resources.ResourceLocation;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.renderpearl.api.textures.FilterMode;
+import net.minecraft.resources.Identifier;
 
 /**
  * Card images as textures, fetched from Anki's media folder on first use. Fetching and decoding
@@ -22,7 +24,7 @@ final class CardImages {
     private static final AtomicInteger NEXT_ID = new AtomicInteger();
 
     /** A loaded image: its texture, the texture's size, and the file's own size. */
-    record Texture(ResourceLocation id, int width, int height, int originalWidth, int originalHeight) {}
+    record Texture(Identifier id, int width, int height, int originalWidth, int originalHeight) {}
 
     private enum Status { LOADING, FAILED }
 
@@ -74,14 +76,16 @@ final class CardImages {
         int[] argb = image.argb();
         for (int y = 0; y < image.height(); y++) {
             for (int x = 0; x < image.width(); x++) {
-                int c = argb[y * image.width() + x];
-                // NativeImage wants 0xAABBGGRR.
-                pixels.setPixelRGBA(x, y, c & 0xFF00FF00 | (c >> 16 & 0xFF) | (c & 0xFF) << 16);
+                pixels.setPixel(x, y, argb[y * image.width() + x]);
             }
         }
-        DynamicTexture texture = new DynamicTexture(pixels);
-        texture.setFilter(true, false);
-        ResourceLocation id = new ResourceLocation(AnkiCraft.MOD_ID, "card_image/" + NEXT_ID.getAndIncrement());
+        DynamicTexture texture = new DynamicTexture(() -> "AnkiCraft card image", pixels) {
+            {
+                // Smooth scaling: card images are usually drawn smaller or larger than their pixels.
+                sampler = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR);
+            }
+        };
+        Identifier id = Identifier.fromNamespaceAndPath(AnkiCraft.MOD_ID, "card_image/" + NEXT_ID.getAndIncrement());
         minecraft.getTextureManager().register(id, texture);
         return new Texture(id, image.width(), image.height(), image.originalWidth(), image.originalHeight());
     }
