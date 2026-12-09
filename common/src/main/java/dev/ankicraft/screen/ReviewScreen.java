@@ -4,6 +4,7 @@ import dev.ankicraft.AnkiCraft;
 import dev.ankicraft.anki.model.DeckStats;
 import dev.ankicraft.anki.model.ReviewCard;
 import dev.ankicraft.command.AnkiCraftCommands;
+import dev.ankicraft.render.CardHtml;
 import dev.ankicraft.review.DeckEntry;
 import dev.ankicraft.review.ReviewSession;
 import dev.ankicraft.review.ReviewSession.ChoosingDeck;
@@ -17,6 +18,7 @@ import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -95,8 +97,14 @@ public final class ReviewScreen extends Screen {
         if (state instanceof Reviewing r) {
             CardText.ImageSource source = new CardText.ImageSource(images,
                     Math.max(1.0, Minecraft.getInstance().getWindow().getGuiScale()), (bottom() - TOP) * 3 / 5);
-            rows = CardText.layout(r.answerShown() ? r.card().answer() : r.card().question(), font, contentWidth(),
-                    source);
+            String html = r.answerShown() ? r.card().answer() : r.card().question();
+            rows = CardText.layout(html, font, contentWidth(), source);
+            if (CardHtml.hasAudio(html)) {
+                Button replay = Button.builder(Component.literal(CardHtml.SOUND_PLACEHOLDER), b -> session.replayAudio())
+                        .bounds(0, 0, 20, 20).tooltip(Tooltip.create(Component.translatable("ankicraft.screen.replay")))
+                        .build();
+                buttons.add(replay);
+            }
             clampScroll();
             if (!r.answerShown()) {
                 buttons.add(button(Component.translatable("ankicraft.screen.show_answer"), 150, session::showAnswer));
@@ -449,6 +457,10 @@ public final class ReviewScreen extends Screen {
                 } else {
                     session.showAnswer();
                 }
+                return true;
+            }
+            if (key == GLFW.GLFW_KEY_R) {
+                session.replayAudio();
                 return true;
             }
             int ease = switch (key) {

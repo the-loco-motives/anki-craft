@@ -41,6 +41,9 @@ public interface AnkiClient {
     /** Restarts Anki's answer timer for the current card, so its time stats match the game. */
     CompletableFuture<Boolean> guiStartCardTimer();
 
+    /** Replays the audio on the side Anki's reviewer is showing, like pressing R in Anki. */
+    CompletableFuture<Boolean> guiPlayAudio();
+
     /** Reveals the answer in Anki's reviewer, so its state matches the game's. */
     CompletableFuture<Boolean> guiShowAnswer();
 

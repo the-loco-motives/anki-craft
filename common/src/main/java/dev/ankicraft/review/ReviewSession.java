@@ -138,6 +138,16 @@ public final class ReviewSession {
         }), () -> reload(deck));
     }
 
+    /**
+     * Asks Anki to play the card's audio again. It changes nothing in the review, so it doesn't
+     * make the session busy, and a failure is ignored (the card stays on screen either way).
+     */
+    public void replayAudio() {
+        if (!closed && state instanceof Reviewing) {
+            client.guiPlayAudio();
+        }
+    }
+
     /** Tries the last failed step again. */
     public void retry() {
         if (!busy && !closed && state instanceof Failed) {
