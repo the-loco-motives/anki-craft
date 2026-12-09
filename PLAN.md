@@ -289,8 +289,7 @@ minutes in the background, toggleable.
   `getNumCardsReviewedToday`), refreshes every two minutes and after each review, and hides
   with F1/F3 or when Anki can't be reached. Undo (button in the corner, or Ctrl+Z) takes back
   answers given in the current session through `guiUndo`. The answer buttons shrink to fit
-  narrow screens. The due counter is off by default; its own on/off key (in the settings and
-  under Controls) starts unbound.
+  narrow screens. The due counter is off until the player switches it on in the settings.
 
 ### M4.5 – Port and release
 - Port M1–M4 to the `1.21.1` and `26.3` branches (one PR per branch, version-suffixed names).
