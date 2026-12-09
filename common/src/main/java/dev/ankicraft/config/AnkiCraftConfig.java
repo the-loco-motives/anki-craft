@@ -17,7 +17,8 @@ public final class AnkiCraftConfig {
     public static final String DEFAULT_HOST = "127.0.0.1";
     public static final int DEFAULT_PORT = 8765;
     public static final int DEFAULT_TIMEOUT_MS = 5000;
-    private static final int MIN_TIMEOUT_MS = 500;
+    public static final int MIN_TIMEOUT_MS = 500;
+    public static final int MAX_TIMEOUT_MS = 60_000;
 
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 
@@ -30,6 +31,12 @@ public final class AnkiCraftConfig {
     public int timeoutMs = DEFAULT_TIMEOUT_MS;
     /** The deck opened last time, highlighted in the deck picker. */
     public String lastDeck = "";
+    /** A deck to open straight away, skipping the deck picker. Empty to pick each time. */
+    public String defaultDeck = "";
+    /** Whether the review screen pauses a singleplayer game (multiplayer games never pause). */
+    public boolean pauseGame = true;
+    /** Whether the corner counter ("Anki: 43 due") is shown while playing. */
+    public boolean hud = true;
 
     public Duration timeout() {
         return Duration.ofMillis(timeoutMs);
@@ -66,7 +73,7 @@ public final class AnkiCraftConfig {
     }
 
     /** Replaces missing or out-of-range values with the defaults. */
-    private AnkiCraftConfig sanitized() {
+    public AnkiCraftConfig sanitized() {
         if (host == null || host.isBlank()) {
             host = DEFAULT_HOST;
         }
@@ -81,7 +88,10 @@ public final class AnkiCraftConfig {
         if (lastDeck == null) {
             lastDeck = "";
         }
-        if (timeoutMs < MIN_TIMEOUT_MS) {
+        if (defaultDeck == null) {
+            defaultDeck = "";
+        }
+        if (timeoutMs < MIN_TIMEOUT_MS || timeoutMs > MAX_TIMEOUT_MS) {
             timeoutMs = DEFAULT_TIMEOUT_MS;
         }
         return this;

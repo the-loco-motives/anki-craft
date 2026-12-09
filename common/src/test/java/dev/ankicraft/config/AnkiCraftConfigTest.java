@@ -56,6 +56,17 @@ class AnkiCraftConfigTest {
     }
 
     @Test
+    void filesFromOlderVersionsGetTheNewSettingsDefaults() throws IOException {
+        AnkiCraftConfig config = AnkiCraftConfig.load(write(
+                "{\"host\": \"127.0.0.1\", \"port\": 8765, \"defaultDeck\": null, \"timeoutMs\": 999999}"));
+
+        assertEquals("", config.defaultDeck);
+        assertTrue(config.pauseGame);
+        assertTrue(config.hud);
+        assertEquals(5000, config.timeoutMs, "over a minute is out of range");
+    }
+
+    @Test
     void keepsABrokenFileAndUsesDefaults() throws IOException {
         Path file = write("{\"port\": 9000,,,");
 
