@@ -1,0 +1,148 @@
+# Builds every Minecraft version of AnkiCraft and puts all the jars in one draft GitHub release.
+#
+# Start it either way:
+#   - push a tag like v1.0.0 on main (git tag v1.0.0 main && git push origin v1.0.0); tags on
+#     other branches don't start it, since only main has this file, or
+#   - Actions -> Release -> Run workflow, and type the version (1.0.0).
+#
+# Each version branch is built at its current tip. Every branch must already have the same
+# mod_version in gradle.properties, or the run stops before anything is released.
+# The release is created as a draft, so it can be checked (and its notes edited) before publishing.
+
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Mod version to release, e.g. 1.0.0 (the tag v1.0.0 is created on publish)'
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  VERSION: ${{ github.event_name == 'push' && github.ref_name || format('v{0}', inputs.version) }}
+
+jobs:
+  build:
+    name: Build ${{ matrix.minecraft }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - branch: main
+            minecraft: '1.20.1'
+            loaders: fabric forge
+          - branch: '1.21.1'
+            minecraft: '1.21.1'
+            loaders: fabric neoforge
+          - branch: '26.3'
+            minecraft: '26.3'
+            loaders: fabric neoforge
+    steps:
+      - name: Check out ${{ matrix.branch }}
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.branch }}
+
+      # Gradle itself runs on JDK 21 for every branch; 26.3 also needs JDK 25 to compile.
+      - name: Set up JDKs
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: |
+            25
+            21
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Check the mod version
+        id: version
+        run: |
+          expected="${VERSION#v}"
+          actual="$(grep -E '^mod_version=' gradle.properties | cut -d= -f2 | tr -d '[:space:]')"
+          if [ "$actual" != "$expected" ]; then
+            echo "::error::Branch ${{ matrix.branch }} has mod_version=$actual, but the release is $expected. Bump it on every branch first."
+            exit 1
+          fi
+          echo "mod=$actual" >> "$GITHUB_OUTPUT"
+
+      # Also runs the tests, against a fake AnkiConnect.
+      - name: Build
+        run: bash ./gradlew build --no-daemon
+
+      - name: Collect the jars
+        run: |
+          mkdir -p dist
+          for loader in ${{ matrix.loaders }}; do
+            jar="$loader/build/libs/ankicraft-$loader-${{ steps.version.outputs.mod }}.jar"
+            if [ ! -f "$jar" ]; then
+              echo "::error::Expected $jar after the build, but it isn't there."
+              ls -la "$loader/build/libs" || true
+              exit 1
+            fi
+            cp "$jar" "dist/ankicraft-$loader-${{ matrix.minecraft }}-${{ steps.version.outputs.mod }}.jar"
+          done
+          ls -la dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: jars-${{ matrix.minecraft }}
+          path: dist/*.jar
+          if-no-files-found: error
+
+  release:
+    name: Create the draft release
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: jars-*
+          path: dist
+          merge-multiple: true
+
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mod="${VERSION#v}"
+          {
+            echo "AnkiCraft $mod for every supported Minecraft version: review your Anki cards inside Minecraft."
+            echo
+            echo "Pick the jar for your Minecraft version and loader:"
+            echo
+            echo "| Minecraft | Loader | File |"
+            echo "|---|---|---|"
+            for jar in $(ls dist/*.jar | sort -t- -k3,3V -k2,2); do
+              name="$(basename "$jar")"
+              loader="$(echo "$name" | cut -d- -f2)"
+              minecraft="$(echo "$name" | cut -d- -f3)"
+              case "$loader" in
+                fabric) loader="Fabric (needs Fabric API)" ;;
+                forge) loader=Forge ;;
+                neoforge) loader=NeoForge ;;
+              esac
+              echo "| $minecraft | $loader | \`$name\` |"
+            done
+            echo
+            echo "Anki must be open with the [AnkiConnect](https://ankiweb.net/shared/info/2055492159) add-on (code 2055492159) installed."
+            echo "The mod is client-only: servers don't need it. Mod Menu is optional on Fabric and opens the settings."
+          } > notes.md
+          cat notes.md
+          gh release create "$VERSION" dist/*.jar \
+            --repo "$GITHUB_REPOSITORY" \
+            --target main \
+            --title "AnkiCraft $mod" \
+            --notes-file notes.md \
+            --draft
