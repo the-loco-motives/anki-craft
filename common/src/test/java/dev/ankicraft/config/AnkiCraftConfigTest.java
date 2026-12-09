@@ -1,6 +1,7 @@
 package dev.ankicraft.config;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
@@ -60,7 +61,7 @@ class AnkiCraftConfigTest {
         AnkiCraftConfig config = AnkiCraftConfig.load(write(
                 "{\"host\": \"127.0.0.1\", \"port\": 8765, \"timeoutMs\": 999999}"));
 
-        assertTrue(config.pauseGame);
+        assertFalse(config.pauseGame, "the game keeps running unless pausing is switched on");
         assertEquals(5000, config.timeoutMs, "over a minute is out of range");
     }
 
