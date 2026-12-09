@@ -295,6 +295,11 @@ minutes in the background, toggleable.
   same three-branch matrix, draft release).
 - **Done when** a `v1.0.0` tag produces a draft release with six jars (three versions × two
   loaders), each tested once in its dev client.
+- *Built:* M1–M4 were ported to every branch as they were made. `main` has
+  `.github/workflows/release.yml`: a `v*` tag (or Run workflow) builds `main`, `1.21.1` and
+  `26.3`, stops if their `mod_version`s differ from the tag, and creates a draft release with
+  `ankicraft-<loader>-<minecraft>-<version>.jar` for each. Every branch is at `1.0.0`, and the
+  README has a Download section.
 
 ### Client-only extras (optional)
 - Prompt "Review 5 cards?" when the player sleeps, dies or opens the pause menu.
