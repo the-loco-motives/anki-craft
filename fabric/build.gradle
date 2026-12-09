@@ -41,8 +41,8 @@ dependencies {
     modImplementation "net.fabricmc:fabric-loader:${rootProject.fabric_loader_version}"
     modImplementation "net.fabricmc.fabric-api:fabric-api:${rootProject.fabric_api_version}"
 
-    // Mod Menu in the dev client, so the mod shows up in the Mods list. The config screen
-    // (Cloth Config + a Mod Menu button) comes in M4.
+    // Mod Menu: optional for players (it opens the settings screen), and in the dev client.
+    modCompileOnly("com.terraformersmc:modmenu:${rootProject.modmenu_version}") { transitive = false }
     modLocalRuntime("com.terraformersmc:modmenu:${rootProject.modmenu_version}") { transitive = false }
 
     common(project(path: ':common', configuration: 'namedElements')) { transitive = false }
