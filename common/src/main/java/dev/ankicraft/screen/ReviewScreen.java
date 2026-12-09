@@ -227,7 +227,9 @@ public final class ReviewScreen extends Screen {
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        renderBackground(g);
+        // Draws the (blurred) background and the buttons. The background may only be drawn once a
+        // frame, so the card is drawn on top afterwards; it never overlaps the buttons.
+        super.render(g, mouseX, mouseY, partialTick);
         int left = left();
         int cw = contentWidth();
         g.fill(left - 8, TOP - 4, left + cw + 8, bottom() + 4, 0xA0000000);
@@ -265,7 +267,6 @@ public final class ReviewScreen extends Screen {
             g.drawCenteredString(font, Component.translatable("ankicraft.screen.no_pause"), width / 2,
                     height - 10, MUTED_COLOR);
         }
-        super.render(g, mouseX, mouseY, partialTick);
     }
 
     private boolean pausesGame() {
@@ -409,7 +410,7 @@ public final class ReviewScreen extends Screen {
     // ---- input ----
 
     @Override
-    public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double delta) {
         State state = session.state();
         if (state instanceof Reviewing) {
             scroll -= (int) (delta * rowHeight() * 3);
@@ -422,7 +423,7 @@ public final class ReviewScreen extends Screen {
                     Math.max(0, c.decks().size() - visible)));
             return true;
         }
-        return super.mouseScrolled(mouseX, mouseY, delta);
+        return super.mouseScrolled(mouseX, mouseY, scrollX, delta);
     }
 
     @Override

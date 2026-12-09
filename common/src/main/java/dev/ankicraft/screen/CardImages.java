@@ -81,7 +81,7 @@ final class CardImages {
         }
         DynamicTexture texture = new DynamicTexture(pixels);
         texture.setFilter(true, false);
-        ResourceLocation id = new ResourceLocation(AnkiCraft.MOD_ID, "card_image/" + NEXT_ID.getAndIncrement());
+        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(AnkiCraft.MOD_ID, "card_image/" + NEXT_ID.getAndIncrement());
         minecraft.getTextureManager().register(id, texture);
         return new Texture(id, image.width(), image.height(), image.originalWidth(), image.originalHeight());
     }
