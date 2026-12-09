@@ -18,19 +18,28 @@ import java.util.regex.Pattern;
  * furigana ({@code <ruby>}) becomes "base(reading)".
  */
 public final class CardHtml {
-    /** How a run of text looks. {@code color} is 0xRRGGBB, or -1 for the default. */
+    /**
+     * How a run of text looks. {@code color} is 0xRRGGBB, or -1 for the default. {@code math} marks
+     * MathJax source ({@code \(...\)} or {@code \[...\]}), shown as text since it can't be typeset.
+     */
     public record RunStyle(boolean bold, boolean italic, boolean underline, boolean strikethrough,
-                           int color, boolean dim, boolean cloze) {
-        public static final RunStyle PLAIN = new RunStyle(false, false, false, false, -1, false, false);
+                           int color, boolean dim, boolean cloze, boolean math) {
+        public static final RunStyle PLAIN = new RunStyle(false, false, false, false, -1, false, false, false);
 
-        RunStyle withBold() { return new RunStyle(true, italic, underline, strikethrough, color, dim, cloze); }
-        RunStyle withItalic() { return new RunStyle(bold, true, underline, strikethrough, color, dim, cloze); }
-        RunStyle withUnderline() { return new RunStyle(bold, italic, true, strikethrough, color, dim, cloze); }
-        RunStyle withStrikethrough() { return new RunStyle(bold, italic, underline, true, color, dim, cloze); }
-        RunStyle withColor(int rgb) { return new RunStyle(bold, italic, underline, strikethrough, rgb, dim, cloze); }
-        RunStyle withDim() { return new RunStyle(bold, italic, underline, strikethrough, color, true, cloze); }
-        RunStyle withCloze() { return new RunStyle(bold, italic, underline, strikethrough, color, dim, true); }
+        RunStyle withBold() { return new RunStyle(true, italic, underline, strikethrough, color, dim, cloze, math); }
+        RunStyle withItalic() { return new RunStyle(bold, true, underline, strikethrough, color, dim, cloze, math); }
+        RunStyle withUnderline() { return new RunStyle(bold, italic, true, strikethrough, color, dim, cloze, math); }
+        RunStyle withStrikethrough() { return new RunStyle(bold, italic, underline, true, color, dim, cloze, math); }
+        RunStyle withColor(int rgb) { return new RunStyle(bold, italic, underline, strikethrough, rgb, dim, cloze, math); }
+        RunStyle withDim() { return new RunStyle(bold, italic, underline, strikethrough, color, true, cloze, math); }
+        RunStyle withCloze() { return new RunStyle(bold, italic, underline, strikethrough, color, dim, true, math); }
+        RunStyle withMath() { return new RunStyle(bold, italic, underline, strikethrough, color, dim, cloze, true); }
+        /** Undoes bold set by the stylesheet ({@code font-weight: normal}). */
+        RunStyle withoutBold() { return new RunStyle(false, italic, underline, strikethrough, color, dim, cloze, math); }
     }
+
+    /** How a line sits in the card's width. */
+    public enum Align { LEFT, CENTER, RIGHT }
 
     public record Run(String text, RunStyle style) {}
 
@@ -41,13 +50,13 @@ public final class CardHtml {
     public record Image(String file, int width, int height) {}
 
     /** One line of text, a horizontal rule when {@code separator} is set, or an image when {@code image} is. */
-    public record Line(List<Run> runs, boolean separator, Image image) {
+    public record Line(List<Run> runs, boolean separator, Image image, Align align) {
         public Line {
             runs = List.copyOf(runs);
         }
 
         public Line(List<Run> runs, boolean separator) {
-            this(runs, separator, null);
+            this(runs, separator, null, Align.CENTER);
         }
 
         public String plainText() {
@@ -80,6 +89,8 @@ public final class CardHtml {
     private static final Pattern SOUND = Pattern.compile("\\[(?:sound|anki:play):[^\\]]*\\]");
     /** Invisible direction marks; Anki wraps interval labels in them, and Minecraft's font draws them as boxes. */
     private static final Pattern DIRECTION_MARKS = Pattern.compile("[\u200E\u200F\u202A-\u202E\u2066-\u2069]");
+    /** MathJax's delimiters: {@code \(} {@code \)} inline, {@code \[} {@code \]} display. */
+    private static final Pattern MATH_DELIMITER = Pattern.compile("\\\\[()\\[\\]]");
     private static final Pattern ENTITY = Pattern.compile("&(#[0-9]+|#[xX][0-9a-fA-F]+|[a-zA-Z][a-zA-Z0-9]*);");
     private static final Map<String, String> NAMED_ENTITIES = Map.ofEntries(
             Map.entry("nbsp", " "), Map.entry("amp", "&"), Map.entry("lt", "<"), Map.entry("gt", ">"),
@@ -102,24 +113,101 @@ public final class CardHtml {
             Map.entry("darkgreen", 0x006400), Map.entry("darkblue", 0x00008B), Map.entry("lightblue", 0xADD8E6),
             Map.entry("lightgreen", 0x90EE90), Map.entry("crimson", 0xDC143C), Map.entry("tomato", 0xFF6347));
 
+    /**
+     * A parsed card. {@code background} is a colour to draw behind it, or -1 for the screen's own
+     * dark panel; {@code color} is the default text colour, or -1 for white. Both come from the
+     * note type's stylesheet, and only when they suit a dark screen (see {@link #parseCard}).
+     */
+    public record Card(List<Line> lines, int background, int color) {}
+
     private CardHtml() {}
 
     public static List<Line> parse(String html) {
-        return new Parser(html == null ? "" : html).run();
+        return parseCard(html).lines();
+    }
+
+    /**
+     * Parses a card, using its stylesheet. The game screen is dark, so the card is shown the way
+     * Anki's night mode shows it: a background from a night-mode rule is used, a plain
+     * {@code .card} background only when it is dark itself (Anki's default white is ignored), and
+     * text colours are left to the caller to check against whatever background ends up behind them.
+     */
+    public static Card parseCard(String html) {
+        String source = html == null ? "" : html;
+        CardCss css = CardCss.from(source);
+        int background = parseColor(css.nightCard("background-color"));
+        if (background < 0) {
+            background = parseColor(css.nightCard("background"));
+        }
+        if (background < 0) {
+            int plain = parseColor(css.card("background-color"));
+            if (plain < 0) {
+                plain = parseColor(css.card("background"));
+            }
+            background = plain >= 0 && luminance(plain) < 0.2 ? plain : -1;
+        }
+        // No stylesheet (a bare field): centre, as the screen always has. With one, follow it like
+        // a browser would, where text starts on the left unless the CSS says otherwise.
+        Align align = css.present() ? Align.LEFT : Align.CENTER;
+        Align cardAlign = align(css.card("text-align"));
+        if (cardAlign != null) {
+            align = cardAlign;
+        }
+        List<Line> lines = new Parser(source, css, align).run();
+        return new Card(lines, background, parseColor(css.card("color")));
+    }
+
+    /** Relative luminance, 0 (black) to 1 (white), as WCAG defines it. */
+    public static double luminance(int rgb) {
+        return 0.2126 * channel(rgb >> 16) + 0.7152 * channel(rgb >> 8) + 0.0722 * channel(rgb);
+    }
+
+    /** WCAG contrast ratio between two colours, 1 (none) to 21 (black on white). */
+    public static double contrast(int a, int b) {
+        double la = luminance(a);
+        double lb = luminance(b);
+        return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+    }
+
+    private static double channel(int value) {
+        double c = (value & 0xFF) / 255.0;
+        return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+    }
+
+    /** A CSS {@code text-align} value, or null if it isn't one this understands. */
+    static Align align(String value) {
+        if (value == null) {
+            return null;
+        }
+        return switch (value.trim().toLowerCase(Locale.ROOT)) {
+            case "left", "start", "justify" -> Align.LEFT;
+            case "center", "-webkit-center", "-moz-center", "middle" -> Align.CENTER;
+            case "right", "end" -> Align.RIGHT;
+            default -> null;
+        };
     }
 
     /** An open element and what it changes for its content. */
-    private record Frame(String name, RunStyle style, boolean skip, boolean block, StringBuilder rubyText) {}
+    private record Frame(String name, RunStyle style, boolean skip, boolean block, StringBuilder rubyText,
+                         Align align) {}
 
     private static final class Parser {
         private final String html;
+        private final CardCss css;
+        private final Align cardAlign;
         private final Deque<Frame> stack = new ArrayDeque<>();
         private final List<Line> lines = new ArrayList<>();
         private List<Run> current = new ArrayList<>();
+        /** The alignment of the line being built, taken when its first text arrives. */
+        private Align currentAlign;
+        /** Inside MathJax delimiters: {@code \(} (inline) or {@code \[} (display), else null. */
+        private String math;
         private int pos;
 
-        Parser(String html) {
+        Parser(String html, CardCss css, Align cardAlign) {
             this.html = html;
+            this.css = css;
+            this.cardAlign = cardAlign;
         }
 
         List<Line> run() {
@@ -221,6 +309,10 @@ public final class CardHtml {
             return true;
         }
 
+        private Frame top() {
+            return stack.peek();
+        }
+
         private boolean skipping() {
             Frame top = stack.peek();
             return top != null && top.skip();
@@ -228,7 +320,13 @@ public final class CardHtml {
 
         private RunStyle style() {
             Frame top = stack.peek();
-            return top == null ? RunStyle.PLAIN : top.style();
+            RunStyle style = top == null ? RunStyle.PLAIN : top.style();
+            return math != null ? style.withMath() : style;
+        }
+
+        private Align align() {
+            Frame top = stack.peek();
+            return top == null ? cardAlign : top.align();
         }
 
         private void open(String name, Map<String, String> attrs, boolean selfClosing) {
@@ -238,7 +336,7 @@ public final class CardHtml {
                     case "br" -> endLine(true);
                     case "hr" -> {
                         endLine(false);
-                        lines.add(new Line(List.of(), true));
+                        lines.add(new Line(List.of(), true, null, align()));
                     }
                     case "img" -> image(attrs);
                     case "td", "th" -> append(" ", style());
@@ -256,14 +354,17 @@ public final class CardHtml {
                 return;
             }
             boolean block = BLOCK.contains(name);
-            boolean hidden = attrs.containsKey("hidden") || isDisplayNone(attrs.get("style"));
+            List<Map<String, String>> rules = css.forElement(name, classes(attrs));
+            boolean hidden = attrs.containsKey("hidden") || isDisplayNone(attrs.get("style"))
+                    || rules.stream().anyMatch(CardHtml::hides);
             skip = skip || SKIP.contains(name) || hidden;
             if (block && !skip) {
                 endLine(false);
             }
-            RunStyle style = styleFor(name, attrs, style());
+            RunStyle style = styleFor(name, attrs, rules, top() == null ? RunStyle.PLAIN : top().style());
             StringBuilder ruby = name.equals("rt") ? new StringBuilder() : null;
-            stack.push(new Frame(name, style, skip, block, ruby));
+            Align align = block ? alignFor(name, attrs, rules, align()) : align();
+            stack.push(new Frame(name, style, skip, block, ruby, align));
             if (!skip && name.equals("li")) {
                 append("• ", style);
             }
@@ -315,7 +416,25 @@ public final class CardHtml {
                     break;
                 }
             }
-            append(collapse(text), style());
+            // MathJax source: the delimiters go, the formula is kept as text, and display maths
+            // (\[...\]) gets a line of its own. A formula may span several tags.
+            int from = 0;
+            Matcher delimiter = MATH_DELIMITER.matcher(text);
+            while (delimiter.find()) {
+                String d = delimiter.group();
+                boolean opens = d.equals("\\(") || d.equals("\\[");
+                if (opens == (math != null) || !opens && !d.equals(math.equals("\\(") ? "\\)" : "\\]")) {
+                    continue; // a stray or mismatched delimiter stays as text
+                }
+                append(collapse(text.substring(from, delimiter.start())), style());
+                from = delimiter.end();
+                boolean display = d.equals("\\[") || d.equals("\\]");
+                if (display) {
+                    endLine(false);
+                }
+                math = opens ? d : null;
+            }
+            append(collapse(text.substring(from)), style());
         }
 
         /**
@@ -330,8 +449,9 @@ public final class CardHtml {
                 return;
             }
             endLine(false);
+            Align align = alignFor("img", attrs, css.forElement("img", classes(attrs)), align());
             lines.add(new Line(List.of(), false, new Image(percentDecode(src), pixels(attrs.get("width")),
-                    pixels(attrs.get("height")))));
+                    pixels(attrs.get("height"))), align));
         }
 
         private void append(String text, RunStyle style) {
@@ -343,6 +463,9 @@ public final class CardHtml {
                 if (text.isEmpty()) {
                     return;
                 }
+            }
+            if (current.isEmpty()) {
+                currentAlign = align();
             }
             if (!current.isEmpty() && current.get(current.size() - 1).style().equals(style)) {
                 Run last = current.remove(current.size() - 1);
@@ -367,10 +490,10 @@ public final class CardHtml {
         private void endLine(boolean hard) {
             trimTrailing();
             if (!current.isEmpty()) {
-                lines.add(new Line(current, false));
+                lines.add(new Line(current, false, null, currentAlign));
                 current = new ArrayList<>();
             } else if (hard) {
-                lines.add(new Line(List.of(), false));
+                lines.add(new Line(List.of(), false, null, align()));
             }
         }
 
@@ -388,7 +511,37 @@ public final class CardHtml {
         }
     }
 
-    private static RunStyle styleFor(String name, Map<String, String> attrs, RunStyle parent) {
+    private static List<String> classes(Map<String, String> attrs) {
+        String classes = attrs.get("class");
+        return classes == null || classes.isBlank() ? List.of() : List.of(classes.trim().split("\\s+"));
+    }
+
+    private static boolean hides(Map<String, String> declarations) {
+        return "none".equals(declarations.get("display")) || "hidden".equals(declarations.get("visibility"));
+    }
+
+    /**
+     * A block's (or image's) alignment: the {@code <center>} tag or an {@code align} attribute,
+     * then the stylesheet's rules, then the inline style. Otherwise it inherits.
+     */
+    private static Align alignFor(String name, Map<String, String> attrs, List<Map<String, String>> rules,
+                                  Align parent) {
+        Align align = name.equals("center") ? Align.CENTER : parent;
+        Align attribute = align(attrs.get("align"));
+        align = attribute != null ? attribute : align;
+        List<Map<String, String>> all = new ArrayList<>(rules);
+        if (attrs.get("style") != null) {
+            all.add(CardCss.declarations(attrs.get("style")));
+        }
+        for (Map<String, String> declarations : all) {
+            Align a = align(declarations.get("text-align"));
+            align = a != null ? a : align;
+        }
+        return align;
+    }
+
+    private static RunStyle styleFor(String name, Map<String, String> attrs, List<Map<String, String>> rules,
+                                     RunStyle parent) {
         RunStyle style = parent;
         switch (name) {
             case "b", "strong", "th", "h1", "h2", "h3", "h4", "h5", "h6", "summary", "dt" -> style = style.withBold();
@@ -413,16 +566,15 @@ public final class CardHtml {
                 }
             }
         }
-        String css = attrs.get("style");
-        if (css != null) {
-            for (String declaration : css.split(";")) {
-                int colon = declaration.indexOf(':');
-                if (colon < 0) {
-                    continue;
-                }
-                String property = declaration.substring(0, colon).trim().toLowerCase(Locale.ROOT);
-                String value = declaration.substring(colon + 1).trim().toLowerCase(Locale.ROOT);
-                value = value.replace("!important", "").trim();
+        // The stylesheet's rules, then the inline style on top.
+        List<Map<String, String>> all = new ArrayList<>(rules);
+        if (attrs.get("style") != null) {
+            all.add(CardCss.declarations(attrs.get("style")));
+        }
+        for (Map<String, String> declarations : all) {
+            for (Map.Entry<String, String> declaration : declarations.entrySet()) {
+                String property = declaration.getKey();
+                String value = declaration.getValue();
                 switch (property) {
                     case "color" -> {
                         int color = parseColor(value);
@@ -433,6 +585,8 @@ public final class CardHtml {
                     case "font-weight" -> {
                         if (value.equals("bold") || value.equals("bolder") || value.matches("[6-9]00")) {
                             style = style.withBold();
+                        } else if (value.equals("normal") || value.equals("lighter") || value.matches("[1-5]00")) {
+                            style = style.withoutBold();
                         }
                     }
                     case "font-style" -> {
