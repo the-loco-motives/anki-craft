@@ -17,6 +17,9 @@
   "entrypoints": {
     "client": [
       "dev.ankicraft.fabric.AnkiCraftFabric"
+    ],
+    "modmenu": [
+      "dev.ankicraft.fabric.AnkiCraftModMenu"
     ]
   },
   "depends": {
