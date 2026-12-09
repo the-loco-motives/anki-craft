@@ -281,6 +281,15 @@ minutes in the background, toggleable.
 - Undo via `guiUndo`.
 - GUI scale and long-content testing; translation keys (`en_us.json`).
 - **Done when** settings persist and the mod feels finished at GUI scales 1–4.
+- *Built:* the settings screen is the mod's own (no Cloth Config needed), opened from Mod Menu
+  or the Forge/NeoForge mods list: review key, default deck (picked from Anki's decks), pause in
+  singleplayer, due counter, AnkiConnect host/port/API key/timeout, and a Test connection button.
+  It saves on Done or Escape and reconnects with the new settings. The due counter sits in the
+  top-left corner ("Anki: 43 due · 12 today": top-level decks' new + learning + review, plus
+  `getNumCardsReviewedToday`), refreshes every two minutes and after each review, and hides
+  with F1/F3 or when Anki can't be reached. Undo (button in the corner, or Ctrl+Z) takes back
+  answers given in the current session through `guiUndo`. The answer buttons shrink to fit
+  narrow screens.
 
 ### M4.5 – Port and release
 - Port M1–M4 to the `1.21.1` and `26.3` branches (one PR per branch, version-suffixed names).
