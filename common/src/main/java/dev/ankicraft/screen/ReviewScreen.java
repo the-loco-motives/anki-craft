@@ -48,6 +48,8 @@ public final class ReviewScreen extends Screen {
 
     // Card view
     private List<CardText.Row> rows = List.of();
+    /** The card's own background (0xRRGGBB), or -1 for the usual translucent panel. */
+    private int cardBackground = -1;
     private int scroll;
 
     // Deck picker
@@ -100,7 +102,9 @@ public final class ReviewScreen extends Screen {
             CardText.ImageSource source = new CardText.ImageSource(images,
                     Math.max(1.0, Minecraft.getInstance().getWindow().getGuiScale()), (bottom() - TOP) * 3 / 5);
             String html = r.answerShown() ? r.card().answer() : r.card().question();
-            rows = CardText.layout(html, font, contentWidth(), source);
+            CardText.Layout layout = CardText.layout(html, font, contentWidth(), source);
+            rows = layout.rows();
+            cardBackground = layout.background();
             if (CardHtml.hasAudio(html)) {
                 Button replay = Button.builder(Component.literal(CardHtml.SOUND_PLACEHOLDER), b -> session.replayAudio())
                         .bounds(0, 0, 20, 20).tooltip(Tooltip.create(Component.translatable("ankicraft.screen.replay")))
@@ -235,9 +239,10 @@ public final class ReviewScreen extends Screen {
         super.extractRenderState(g, mouseX, mouseY, partialTick);
         int left = left();
         int cw = contentWidth();
-        g.fill(left - 8, TOP - 4, left + cw + 8, bottom() + 4, 0xA0000000);
-
         State state = session.state();
+        int panel = state instanceof Reviewing && cardBackground >= 0 ? 0xF0000000 | cardBackground : 0xA0000000;
+        g.fill(left - 8, TOP - 4, left + cw + 8, bottom() + 4, panel);
+
         if (state instanceof Reviewing r) {
             renderCard(g, r);
         } else if (state instanceof ChoosingDeck c) {
@@ -300,13 +305,13 @@ public final class ReviewScreen extends Screen {
                 if (row.image() != null) {
                     CardImages.Texture t = row.image();
                     int ih = rowH - 4;
-                    int x0 = (width - row.imageWidth()) / 2;
+                    int x0 = CardText.x(row.align(), left, cw, row.imageWidth());
                     g.blit(t.id(), x0, y + 2, x0 + row.imageWidth(), y + 2 + ih, 0f, 1f, 0f, 1f);
                 } else if (row.separator()) {
                     g.fill(left, y + rowH / 2 - 1, left + cw, y + rowH / 2, 0x60FFFFFF);
                 } else {
                     int w = font.width(row.text());
-                    g.text(font, row.text(), (width - w) / 2, y, 0xFFFFFFFF, true);
+                    g.text(font, row.text(), CardText.x(row.align(), left, cw, w), y, 0xFFFFFFFF, true);
                 }
             }
             y += rowH;

@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import dev.ankicraft.render.CardHtml.Align;
 import dev.ankicraft.render.CardHtml.Line;
 import dev.ankicraft.render.CardHtml.Run;
 import java.util.List;
@@ -173,5 +174,109 @@ class CardHtmlTest {
         assertTrue(CardHtml.hasAudio("<div>[anki:play:q:0]</div>"));
         assertFalse(CardHtml.hasAudio("<img src=\"a.jpg\"> no sound"));
         assertFalse(CardHtml.hasAudio(null));
+    }
+
+    // ---- stylesheets (Anki puts the note type's CSS in a <style> block at the top) ----
+
+    /** Anki's default note type CSS, as a card renders it. */
+    private static final String DEFAULT_CSS = "<style>.card {\n font-family: arial;\n font-size: 20px;\n"
+            + " text-align: center;\n color: black;\n background-color: white;\n}\n</style>";
+
+    private static List<Align> aligns(String html) {
+        return CardHtml.parse(html).stream().map(Line::align).toList();
+    }
+
+    @Test
+    void alignmentFollowsTheCardAndItsBlocks() {
+        assertEquals(List.of(Align.CENTER), aligns("plain field"), "no stylesheet: centred, as before");
+        assertEquals(List.of(Align.LEFT), aligns("<style>b { color: red }</style>text"),
+                "a stylesheet without text-align: left, like a browser");
+        assertEquals(List.of(Align.CENTER), aligns(DEFAULT_CSS + "text"));
+        assertEquals(List.of(Align.CENTER, Align.LEFT, Align.RIGHT, Align.CENTER),
+                aligns(DEFAULT_CSS + "front<div style='text-align: left'>left</div>"
+                        + "<p align=right>right</p>after"));
+        assertEquals(List.of(Align.LEFT, Align.CENTER), aligns("<style>.card{text-align:left}</style>"
+                + "a<center>b</center>"));
+        assertEquals(List.of(Align.RIGHT), aligns("<style>.card{text-align:center} .meaning{text-align:end}</style>"
+                + "<div class=meaning>m</div>"));
+        assertEquals(List.of(Align.LEFT), aligns(DEFAULT_CSS + "<div style='text-align:left'><span>x</span></div>"),
+                "inline elements inherit their block's alignment");
+    }
+
+    @Test
+    void lineAlignmentIsWhereItsTextStarted() {
+        List<Line> lines = CardHtml.parse("<style>.card{text-align:left}</style>"
+                + "<div style='text-align:right'>right</div>after");
+        assertEquals(Align.RIGHT, lines.get(0).align());
+        assertEquals(Align.LEFT, lines.get(1).align());
+    }
+
+    @Test
+    void stylesheetRulesStyleText() {
+        String css = "<style>/* This part defines the bold color. */\nb { color: #5586cd }\n"
+                + ".hint { font-style: italic; color: rgb(200, 0, 0) }\nspan.word { font-weight: bold }\n"
+                + ".card b.plain { font-weight: normal }\n.secret { display: none }\n"
+                + "div > b { color: #111 }\nb:hover { color: #222 }\n@media (max-width: 10px) { b { color: #333 } }</style>";
+        assertEquals(0x5586CD, runWith(css + "<b>bold</b>", "bold").style().color(),
+                "rules with combinators, pseudo-classes or inside @media are ignored");
+        assertTrue(runWith(css + "<span class='x hint'>hint</span>", "hint").style().italic());
+        assertEquals(0xC80000, runWith(css + "<span class='x hint'>hint</span>", "hint").style().color());
+        assertTrue(runWith(css + "<span class=word>w</span>", "w").style().bold());
+        assertFalse(runWith(css + "<div class=word>dw</div>", "dw").style().bold(), "span.word is only for spans");
+        assertFalse(runWith(css + "<b class=plain>p</b>", "p").style().bold(), "font-weight: normal undoes <b>");
+        assertEquals(List.of("shown"), text(css + "shown<div class=secret>hidden</div>"));
+        assertEquals(0x00FF00, runWith(css + "<b style='color: lime'>inline</b>", "inline").style().color(),
+                "inline styles beat the stylesheet");
+    }
+
+    @Test
+    void nightModeRulesWin() {
+        String css = "<style>.cloze { font-weight: bold; color: blue; }\n"
+                + ".nightMode .cloze { color: lightblue; }</style>";
+        assertEquals(0xADD8E6, runWith(css + "<span class=cloze>[...]</span>", "[...]").style().color());
+        assertEquals(0xFF0000, runWith("<style>.night_mode b { color: red } b { color: black }</style><b>x</b>", "x")
+                .style().color(), "a night-mode rule beats a later plain one");
+    }
+
+    @Test
+    void backgroundFollowsNightMode() {
+        assertEquals(-1, CardHtml.parseCard(DEFAULT_CSS + "x").background(), "Anki's default white is ignored");
+        assertEquals(0x000000, CardHtml.parseCard(DEFAULT_CSS + "x").color(),
+                "the colour is passed on; the screen checks it against the background");
+        assertEquals(0x1E1E2E, CardHtml.parseCard("<style>.card { background-color: #1e1e2e; color: #cdd6f4 }</style>x")
+                .background(), "a dark background is kept");
+        assertEquals(0xCDD6F4, CardHtml.parseCard("<style>.card { background: #1e1e2e; color: #cdd6f4 }</style>x").color());
+        CardHtml.Card night = CardHtml.parseCard("<style>.card { background: white; color: black }\n"
+                + ".card.nightMode { background: #2f2f31; color: #eee }</style>x");
+        assertEquals(0x2F2F31, night.background());
+        assertEquals(0xEEEEEE, night.color());
+        assertEquals(0x303030, CardHtml.parseCard("<style>.nightMode { background-color: #303030 }</style>x")
+                .background(), "a rule on the night-mode root styles the card");
+        assertEquals(-1, CardHtml.parseCard("<style>.card { background: url(a.png) }</style>x").background());
+    }
+
+    @Test
+    void contrastAndLuminance() {
+        assertEquals(21.0, CardHtml.contrast(0x000000, 0xFFFFFF), 0.01);
+        assertEquals(1.0, CardHtml.contrast(0x777777, 0x777777), 0.01);
+        assertTrue(CardHtml.luminance(0xFFFFFF) > 0.99);
+    }
+
+    // ---- MathJax ----
+
+    @Test
+    void mathJaxSourceIsKeptAsText() {
+        Run inline = runWith("Area: \\(\\pi r^2\\) units", "pi");
+        assertTrue(inline.style().math());
+        assertEquals("\\pi r^2", inline.text());
+        assertEquals(List.of("Area: \\pi r^2 units"), text("Area: \\(\\pi r^2\\) units"));
+        assertFalse(runWith("Area: \\(\\pi r^2\\) units", "units").style().math());
+        assertEquals(List.of("Solve", "x = \\frac{1}{2}", "for x"), text("Solve \\[x = \\frac{1}{2}\\] for x"),
+                "display maths gets its own line");
+        assertTrue(runWith("\\(x^<b>2</b>\\)", "2").style().math(), "a formula can span tags");
+        assertTrue(runWith("\\(x^<b>2</b>\\)", "2").style().bold());
+        assertEquals(List.of("a \\) b \\]"), text("a \\) b \\]"), "stray closing delimiters stay");
+        assertEquals("x \\[y\\] z", runWith("\\(x \\[y\\] z\\)", "x").text(),
+                "a display delimiter inside inline maths is part of the formula");
     }
 }
