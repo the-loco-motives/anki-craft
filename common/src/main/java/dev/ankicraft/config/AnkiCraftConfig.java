@@ -28,6 +28,8 @@ public final class AnkiCraftConfig {
     public String apiKey = "";
     /** How long to wait for Anki before giving up, in milliseconds. */
     public int timeoutMs = DEFAULT_TIMEOUT_MS;
+    /** The deck opened last time, highlighted in the deck picker. */
+    public String lastDeck = "";
 
     public Duration timeout() {
         return Duration.ofMillis(timeoutMs);
@@ -76,6 +78,9 @@ public final class AnkiCraftConfig {
             apiKey = "";
         }
         apiKey = apiKey.trim();
+        if (lastDeck == null) {
+            lastDeck = "";
+        }
         if (timeoutMs < MIN_TIMEOUT_MS) {
             timeoutMs = DEFAULT_TIMEOUT_MS;
         }

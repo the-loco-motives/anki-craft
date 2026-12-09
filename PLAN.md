@@ -36,7 +36,7 @@ due cards in an in-game screen without alt-tabbing.
 | Side | **Client only** for v1 | AnkiConnect runs on the player's own machine at `127.0.0.1:8765`. A server cannot and should not reach it. Fabric: `"environment": "client"`. Forge/NeoForge: client-dist entrypoint and a display test that ignores the server, so servers without the mod still accept the player. |
 | HTTP | `java.net.http.HttpClient`, async (`sendAsync`) | Built into the JDK, no extra dependency to shade. Never block the render thread. |
 | JSON | Gson (already bundled with Minecraft) | No extra dependency. |
-| HTML parsing | jsoup, bundled into each loader jar (shadow, the way `mc-multi-lang` bundles common) | Real Anki markup is too messy for regex. |
+| HTML parsing | A small lenient parser of our own (`render/CardHtml`), no dependency | Real Anki markup is too messy for regex, but a tag-and-style walker covers it; jsoup would add ~450 KB to every jar for features we don't use. |
 | Config | `config/ankicraft.json`; optional Cloth Config screen (Mod Menu button on Fabric, Config button on Forge/NeoForge) | Same pattern as `mc-multi-lang`: works without either mod. |
 
 ### 2a. Versions, branches and releases (copied from mc-multi-lang)
@@ -167,8 +167,11 @@ Anki gives us rendered HTML. v1 converts it to Minecraft `Text` lines:
 - Entities decoded, scripts/styles dropped, long lines word-wrapped to the panel width with
   `TextRenderer.wrapLines`, and a scrollable panel when content overflows.
 
-Use **jsoup** (shaded via Loom's `include`) for parsing instead of regex; it's small and
-handles real-world Anki markup.
+*As built (M2):* the parser is our own (`common/.../render/CardHtml.java`), not jsoup. It also
+turns `<ruby>` furigana into "base(reading)", drops `display:none`/`hidden` elements, and turns
+`[anki:play:…]` audio tags into the placeholder. The answer is shown the way Anki renders it
+(front, rule, back) rather than stripping the front. Known limit: templates that build their
+content with JavaScript show only their static text.
 
 ---
 
@@ -227,6 +230,11 @@ minutes in the background, toggleable.
   the dev client load common from the plain classpath, where `Minecraft.getInstance()` is null;
   `/ankicraft ping` caught that on 26.3 NeoForge. So keep the `development…` line and no
   grouping; common then shows up as a separate "Generated Mod" in the dev client only.
+  *Revised in M2:* that copy on the plain classpath came from `runtimeClasspath.extendsFrom
+  common`, not from the grouping. Forge/NeoForge now group common into the mod with `loom.mods`
+  and keep common's jar off the runtime classpath and out of `development…`, so the dev client
+  lists one AnkiCraft. Fabric keeps the grouping and drops `developmentFabric` (the transformer
+  stamps a placeholder `fabric.mod.json` into every jar listed there).
 
 ### M1 – AnkiConnect client (no UI)
 - `AnkiConnectClient` with `version`, `deckNamesAndIds`, `getDeckStats`, `guiDeckReview`,
@@ -251,10 +259,19 @@ minutes in the background, toggleable.
 - Remember the last deck in config.
 - **Done when** a full deck session can be completed in game and the review log in Anki's
   browser shows the same answers.
+- **Status (2026-12-08):** built on 1.20.1 as one `ReviewScreen` (deck picker and card view are
+  states of the same screen) opened with **K**. Before answering, the session checks that Anki
+  still shows the same card, so answering in Anki meanwhile can't misplace an answer. 56 tests
+  pass; the in-game check is done by hand.
 
 ### M3 – Rich content
 - Images: `retrieveMediaFile` → decode → `NativeImage` → registered dynamic texture,
   scaled to fit, cached per session and released on close.
+  *Done early, in the M2 PR:* decoded off the game thread with the JDK's ImageIO (PNG, JPEG,
+  GIF, BMP) and TwelveMonkeys' pure-Java WebP reader (bundled, relocated under
+  `dev.ankicraft.shadow`, about 400 KB; mining tools save WebP); SVG still shows `[image]`; shrunk to at most 512 px, sized like a browser
+  at 100% (CSS pixels ÷ GUI scale, honouring `width`/`height` attributes), capped at 3/5 of the
+  card view's height, and released when the card changes or the screen closes.
 - Better CSS support: honour `text-align`, font colour, and the card's `.card` background
   colour if it's readable.
 - Basic LaTeX/MathJax fallback: show the source text in a monospace style.

@@ -137,6 +137,16 @@ public final class AnkiConnectClient implements AnkiClient {
     }
 
     @Override
+    public CompletableFuture<Boolean> guiStartCardTimer() {
+        return call("guiStartCardTimer", null, AnkiConnectClient::asBoolean);
+    }
+
+    @Override
+    public CompletableFuture<Boolean> guiPlayAudio() {
+        return call("guiPlayAudio", null, AnkiConnectClient::asBoolean);
+    }
+
+    @Override
     public CompletableFuture<Boolean> guiShowAnswer() {
         return call("guiShowAnswer", null, AnkiConnectClient::asBoolean);
     }
@@ -152,6 +162,19 @@ public final class AnkiConnectClient implements AnkiClient {
     }
 
     /** Sends one action and converts its result; a result of the wrong shape is a BAD_RESPONSE. */
+    @Override
+    public CompletableFuture<Optional<byte[]>> retrieveMediaFile(String filename) {
+        JsonObject params = new JsonObject();
+        params.addProperty("filename", filename);
+        return call("retrieveMediaFile", params, result -> {
+            // AnkiConnect answers false when the file doesn't exist, else the file as base64.
+            if (result.isJsonPrimitive() && result.getAsJsonPrimitive().isBoolean()) {
+                return Optional.empty();
+            }
+            return Optional.of(java.util.Base64.getDecoder().decode(result.getAsString()));
+        });
+    }
+
     private <T> CompletableFuture<T> call(String action, JsonObject params, Function<JsonElement, T> convert) {
         JsonObject body = new JsonObject();
         body.addProperty("action", action);
