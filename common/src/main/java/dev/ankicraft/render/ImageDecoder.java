@@ -1,5 +1,6 @@
 package dev.ankicraft.render;
 
+import com.twelvemonkeys.imageio.plugins.webp.WebPImageReaderSpi;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
@@ -7,11 +8,15 @@ import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.util.Optional;
 import javax.imageio.ImageIO;
+import javax.imageio.ImageReader;
+import javax.imageio.stream.ImageInputStream;
+import javax.imageio.stream.MemoryCacheImageInputStream;
 
 /**
- * Decodes a card's image file with the JDK's ImageIO (PNG, JPEG, GIF's first frame, BMP) and
- * shrinks it to a size worth uploading as a texture. Runs off the game thread. WebP, SVG and other
- * formats ImageIO doesn't read come back empty, and the card shows a placeholder.
+ * Decodes a card's image file and shrinks it to a size worth uploading as a texture. Runs off the
+ * game thread. PNG, JPEG, GIF (first frame) and BMP go through the JDK's ImageIO; WebP through the
+ * bundled TwelveMonkeys reader, called directly so it works whatever class loader the game uses.
+ * SVG and other formats come back empty, and the card shows a placeholder.
  */
 public final class ImageDecoder {
     /** Largest side of the texture; a card never shows an image bigger than this on screen. */
@@ -28,7 +33,7 @@ public final class ImageDecoder {
     public static Optional<Decoded> decode(byte[] bytes) {
         BufferedImage image;
         try {
-            image = ImageIO.read(new ByteArrayInputStream(bytes));
+            image = isWebP(bytes) ? readWebP(bytes) : ImageIO.read(new ByteArrayInputStream(bytes));
         } catch (IOException | RuntimeException e) { // corrupt files can throw unchecked exceptions too
             return Optional.empty();
         }
@@ -43,6 +48,22 @@ public final class ImageDecoder {
         BufferedImage scaled = shrink(image, w, h);
         int[] argb = scaled.getRGB(0, 0, w, h, null, 0, w);
         return Optional.of(new Decoded(w, h, argb, ow, oh));
+    }
+
+    /** "RIFF", a size, then "WEBP". */
+    static boolean isWebP(byte[] b) {
+        return b.length >= 12 && b[0] == 'R' && b[1] == 'I' && b[2] == 'F' && b[3] == 'F'
+                && b[8] == 'W' && b[9] == 'E' && b[10] == 'B' && b[11] == 'P';
+    }
+
+    private static BufferedImage readWebP(byte[] bytes) throws IOException {
+        ImageReader reader = new WebPImageReaderSpi().createReaderInstance(null);
+        try (ImageInputStream in = new MemoryCacheImageInputStream(new ByteArrayInputStream(bytes))) {
+            reader.setInput(in);
+            return reader.read(0);
+        } finally {
+            reader.dispose();
+        }
     }
 
     /** Halves repeatedly, then one bilinear step, so big photos don't turn to noise. */

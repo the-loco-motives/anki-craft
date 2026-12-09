@@ -262,8 +262,9 @@ minutes in the background, toggleable.
 ### M3 – Rich content
 - Images: `retrieveMediaFile` → decode → `NativeImage` → registered dynamic texture,
   scaled to fit, cached per session and released on close.
-  *Done early, in the M2 PR:* decoded with the JDK's ImageIO off the game thread (PNG, JPEG,
-  GIF, BMP; WebP and SVG still show `[image]`), shrunk to at most 512 px, sized like a browser
+  *Done early, in the M2 PR:* decoded off the game thread with the JDK's ImageIO (PNG, JPEG,
+  GIF, BMP) and TwelveMonkeys' pure-Java WebP reader (bundled, relocated under
+  `dev.ankicraft.shadow`, about 400 KB; mining tools save WebP); SVG still shows `[image]`; shrunk to at most 512 px, sized like a browser
   at 100% (CSS pixels ÷ GUI scale, honouring `width`/`height` attributes), capped at 3/5 of the
   card view's height, and released when the card changes or the screen closes.
 - Better CSS support: honour `text-align`, font colour, and the card's `.card` background
