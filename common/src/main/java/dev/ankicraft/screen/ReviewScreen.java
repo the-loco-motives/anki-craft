@@ -129,6 +129,10 @@ public final class ReviewScreen extends Screen {
         } else {
             buttons.add(closeButton());
         }
+        // A close button in the top-right corner, on every page (Esc does the same).
+        addRenderableWidget(Button.builder(Component.literal("×"), b -> onClose())
+                .bounds(width - 24, 4, 20, 20).tooltip(Tooltip.create(Component.translatable("ankicraft.screen.close_hint")))
+                .build());
         // Undo sits in the top-left corner, away from the answer buttons.
         if (session.canUndo()) {
             addRenderableWidget(Button.builder(Component.translatable("ankicraft.screen.undo"), b -> session.undo())

@@ -46,7 +46,7 @@ Get the jar for your Minecraft version and loader from the
    | R (or the ♪ button) | Play the card's audio again (Anki plays it, on your computer) |
    | Ctrl+Z (or the Undo button) | Take back the last answer |
    | ↑ ↓ / mouse wheel | Scroll a long card, or move through the deck list |
-   | Esc | Close |
+   | Esc (or the × button in the top-right corner) | Close |
 
    Answers go straight to Anki's own reviewer, so Anki's scheduler and review log stay in charge.
    The game keeps running while you review. Pausing in singleplayer can be switched on in the
