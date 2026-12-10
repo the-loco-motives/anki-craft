@@ -19,6 +19,7 @@
   "ankicraft.screen.column.due": "Due",
   "ankicraft.screen.refresh": "Refresh",
   "ankicraft.screen.close": "Close",
+  "ankicraft.screen.close_hint": "Close (Esc)",
   "ankicraft.screen.retry": "Retry",
   "ankicraft.screen.show_answer": "Show answer",
   "ankicraft.screen.ease.again": "Again",
