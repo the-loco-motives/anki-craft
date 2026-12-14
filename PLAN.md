@@ -349,6 +349,88 @@ per loader, and a server config file.
 
 ---
 
+## 6b. Later: a 1.12.2 port
+
+1.12.2 is still widely played, mostly in big Forge modpacks. A port is mostly a rewrite of
+the screens, so it is planned as its own track, not a fourth row in the current setup.
+
+### What changes
+
+| Area | Current branches | 1.12.2 |
+|---|---|---|
+| Loader | Fabric + Forge/NeoForge via Architectury Loom | **Forge only** (14.23.5.2860). Architectury Loom can't build 1.12. Legacy Fabric exists but has few players, so it's not planned. |
+| Build | Architectury Loom, Mojang mappings | Single-project Forge build on **RetroFuturaGradle** (as in CleanroomMC's 1.12.2 template), MCP `stable_39` names, Gradle 8 |
+| Java | 17 / 21 / 25 | Game runs on **Java 8**. Source can use modern syntax through **Jabel**, but not newer APIs or records |
+| Metadata | `fabric.mod.json`, `mods.toml` | `mcmod.info`; `@Mod(clientSideOnly = true, acceptableRemoteVersions = "*")` |
+| Lang | `en_us.json` | `en_us.lang` (`key=value`) |
+| Input | GLFW key codes, `KeyEvent` | LWJGL 2 `Keyboard` codes, `keyTyped(char, int)`, `Mouse.getEventDWheel()` |
+
+### Shared code (about 1,600 lines without Minecraft imports: `anki/`, `review/`, `render/`, `config/`)
+
+This code ports as Java 8. The parser, session logic and their tests stay the same; only the
+Java features change:
+- `java.net.http.HttpClient` (Java 11) → `HttpURLConnection` on a small worker pool. This
+  touches only `AnkiConnectClient`; it still returns `CompletableFuture`s, which Java 8 has.
+- 21 `record`s → small final classes (Jabel can't do records: they need `java.lang.Record`).
+- The `sealed` session `State` → a plain interface. Pattern-matching `instanceof` and arrow
+  `switch` stay, through Jabel.
+- `List.of`/`Map.of`, `Stream.toList()`, `isBlank()`/`strip()` → Java 8 equivalents.
+- Gson is bundled with 1.12.2 (2.8.0), so the config and JSON code stays.
+- TwelveMonkeys WebP needs Java 8 support. Pin the newest release that still has it, and
+  shade and relocate it as now.
+- The 76 JUnit 5 tests run on Java 8 unchanged, apart from the record accessors.
+
+To keep fixes in step, the shared code could later move to Java 8 on every branch. That's a
+separate decision, not part of this port.
+
+### Screens (about 1,150 lines, rewritten against 1.12 GUI classes)
+
+| Now | 1.12.2 |
+|---|---|
+| `Screen`, `GuiGraphics`/extractor, `Button.builder` | `GuiScreen.drawScreen`, `GuiButton` + `actionPerformed`, `Gui.drawRect` |
+| `Component` runs with RGB, bold, italic | `FontRenderer.drawString(text, x, y, color)` per run; bold/italic via `§l`/`§o` |
+| `uniform` font for maths | No such font: maths uses the normal font (the unicode font only if the player turned it on) |
+| `NativeImage` + `DynamicTexture` | `BufferedImage` → `DynamicTexture`, drawn with `GlStateManager` + `Gui.drawModalRectWithCustomSizedTexture` |
+| Tooltips | `drawHoveringText` |
+| Pause | `doesGuiPauseGame()` |
+| Settings via Mod Menu / `IConfigScreenFactory` | `IModGuiFactory` (Config button in the Forge mods list); the edit boxes are `GuiTextField` |
+| `KeyMapping` | `KeyBinding` + `ClientRegistry.registerKeyBinding` |
+| `/ankicraft ping` (client command API) | `ClientCommandHandler.instance.registerCommand` with a `CommandBase` |
+| Client tick | `TickEvent.ClientTickEvent` on `MinecraftForge.EVENT_BUS` |
+
+Layout code (rows, alignment, wrapping, scrolling, the button row shrinking to fit, Undo
+top-left, × top-right) carries over; only the drawing and widget calls change.
+
+### Milestones
+
+- **P0 – Scaffold.** `1.12.2` branch from the RetroFuturaGradle/Jabel template; an empty
+  client-only mod loads in `runClient` on Java 8; README notes the branch. *Done when* the
+  dev client starts and the jar loads in a plain Forge 1.12.2 install.
+- **P1 – Shared code on Java 8.** Copy `anki/`, `review/`, `render/`, `config/` and their tests,
+  then down-port as above. *Done when* all tests pass with Java 8 and `-PliveAnki` works.
+- **P2 – Review screen.** Deck list, card text with colours/alignment/background, images,
+  scrolling, answer buttons, audio replay, Undo, ×. *Done when* the M2–M3 manual checklist
+  passes in game.
+- **P3 – Settings, key, command.** Settings screen via `IModGuiFactory`, the K key,
+  `/ankicraft ping`. *Done when* the M4 checklist passes.
+- **P4 – Release.** Add `1.12.2` to the release matrix: JDK 8 next to 21/25, and the jar
+  comes from `build/libs/` rather than `<loader>/build/libs/`. The branch joins the shared
+  `mod_version`, and the README tables gain a row. *Done when* a tag produces seven jars.
+
+### Risks
+
+- **Old toolchain.** RetroFuturaGradle and the 1.12 Maven repositories are community-run.
+  Pin versions, and let the release workflow's retries cover flaky downloads.
+- **Fonts.** The 1.12 font lacks some glyphs the modern one has (CJK comes from the unicode
+  pages and looks different). Check with real Japanese and maths cards in P2.
+- **Two copies of the shared code.** A fix to the parser or session must be applied to
+  `1.12.2` by hand, like the screen code on the other branches today.
+- **Java 8 TLS/HTTP** don't matter: AnkiConnect is plain HTTP on localhost.
+- **Cleanroom** (a Java 21+ 1.12.2 loader) runs Forge mods. Check once that the jar works
+  there, but don't target it.
+
+---
+
 ## 7. Testing
 
 - **Unit**: `CardHtmlParser` with a folder of real card HTML fixtures (basic, reversed,
